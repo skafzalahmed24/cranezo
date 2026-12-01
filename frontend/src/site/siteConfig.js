@@ -7,7 +7,7 @@ export const SITE_LIVE = false;
 
 // The "coming soon" countdown on the welcome page counts down to this moment (70 days from 8 Nov 2026)
 export const LAUNCH_AT = '2027-01-17T19:00:00+05:30';
-export const LEGAL_LIVE = false;
+export const LEGAL_LIVE = true;
 
 // Real customer reviews only: { name: 'Ravi K.', place: 'Kakinada', text: '...', date: '2027-02-01' }.
 // While this list is empty the website shows a calm empty state, never made-up quotes.
@@ -21,7 +21,7 @@ export const SITE = {
   email: 'support@cranezo.com',
   // Call and WhatsApp (10 digits, no +91)
   phone: '9705799889',
-  address: '',
+  address: 'Aadya Construction Equip Logistics, 1-25/9, GFCL Road, Valasapakala Junction, Kakinada, Andhra Pradesh 533005',
 };
 
 export const CRANE_TYPES = [

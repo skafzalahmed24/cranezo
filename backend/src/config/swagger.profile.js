@@ -215,6 +215,16 @@ module.exports = {
         responses: ok('Logged out')
       }
     },
+    '/api/auth/deleteAccount': {
+      post: {
+        tags: ['Authentication'],
+        summary: 'Delete my account',
+        description: "Permanently deletes the signed-in user's account and personal data (profile, ID numbers, documents, photos, device ids). Booking and payment records are kept without personal details, as the law requires. The phone number is freed, so the person can register again as a new user. Refused with 409 while a booking is in progress. After success the app must delete its stored tokens and go to the login screen.",
+        security: secured,
+        requestBody: json({ confirm: { type: 'boolean', example: true, description: 'Must be true' } }),
+        responses: { ...ok('Account deleted'), 409: { description: 'A booking is in progress' } }
+      }
+    },
     '/api/operator/getAssignedCranes': {
       post: {
         tags: ['Operator'],

@@ -161,3 +161,52 @@ export const LegalPage = ({ type }) => {
     </>
   );
 };
+
+// ---------------------------------------------------------------------------- Delete account (Play Store "account deletion" URL)
+export const DeleteAccountPage = () => {
+  const [form, setForm] = useState({ name: '', mobile: '', email: '' });
+  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
+
+  // no mail server: the request opens in the visitor's own email app
+  const onSubmit = (e) => {
+    e.preventDefault();
+    const subject = encodeURIComponent('Cranezo account deletion request');
+    const body = encodeURIComponent(`Please delete my Cranezo account and the data linked to it.\n\nName: ${form.name}\nRegistered mobile number: ${form.mobile}\nEmail: ${form.email}`);
+    window.location.href = `mailto:${SITE.email}?subject=${subject}&body=${body}`;
+  };
+
+  return (
+    <>
+      <PageTop eyebrow="Your data" title="Delete your Cranezo account" text="You can ask us to delete your account and the personal data linked to it at any time." />
+      <section className="cz-section">
+        <div className="cz-container cz-narrow cz-prose">
+          <h2>How to request deletion</h2>
+          <p><strong>In the app:</strong> open Help and raise a support request titled "Delete my account".</p>
+          <p><strong>By email:</strong> write to <a className="cz-link" href={`mailto:${SITE.email}`}>{SITE.email}</a>, or use the form below. Please include the mobile number you registered with, so we can find your account.</p>
+          <p>We confirm the request with a one-time code sent to your registered mobile number, then complete the deletion within 30 days.</p>
+
+          <h2>What is deleted</h2>
+          <p>Your profile (name, mobile number, email, photo, address), the documents you uploaded (licence, ID and business documents), crane details and photos, your saved devices and push-notification tokens, and your support messages.</p>
+
+          <h2>What we may keep</h2>
+          <p>Booking, payment, invoice and settlement records are kept for the period required by Indian tax and accounting law, without your personal details where possible. Records needed to resolve an open dispute or a safety complaint are kept until it is closed.</p>
+
+          <h2>Before you delete</h2>
+          <p>Finish or cancel any running booking and clear any pending settlement. Deletion cannot be undone. You can register again later as a new user.</p>
+        </div>
+      </section>
+      <section className="cz-section cz-soft">
+        <div className="cz-container cz-narrow">
+          <form className="cz-form" onSubmit={onSubmit}>
+            <h2>Request account deletion</h2>
+            <label><span>Your name</span><input required value={form.name} onChange={set('name')} placeholder="Full name" /></label>
+            <label><span>Registered mobile number</span><input required inputMode="numeric" value={form.mobile} onChange={set('mobile')} placeholder="10-digit mobile number" /></label>
+            <label><span>Email</span><input required type="email" value={form.email} onChange={set('email')} placeholder="you@example.com" /></label>
+            <button type="submit" className="cz-btn cz-btn-primary cz-btn-lg"><Send size={18} /> Send deletion request</button>
+            <p className="cz-muted cz-small">This opens your email app with the request ready to send.</p>
+          </form>
+        </div>
+      </section>
+    </>
+  );
+};

@@ -85,6 +85,7 @@ export const SiteLayout = ({ path, onNavigate, children }) => {
             <h4>Legal</h4>
             <a href="/privacy" onClick={link('/privacy')}>Privacy policy</a>
             <a href="/terms" onClick={link('/terms')}>Terms &amp; conditions</a>
+            <a href="/delete-account" onClick={link('/delete-account')}>Delete account</a>
           </div>
           <div>
             <h4>Get in touch</h4>
