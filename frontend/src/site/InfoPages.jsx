@@ -1,14 +1,28 @@
 import React, { useEffect, useState } from 'react';
-import { Mail, Phone, MapPin, ShieldCheck, Eye, Zap, Handshake, ArrowRight, Send } from 'lucide-react';
 import { API_BASE } from '../utils/api';
 import { SITE } from './siteConfig';
+import heroSunsetImg from '../assets/site/hero-sunset.jpg';
+import craneMobileImg from '../assets/site/crane-mobile.jpg';
+import craneTowerImg from '../assets/site/crane-tower.jpg';
+import faqLiftImg from '../assets/site/faq-lift.jpg';
 
-const PageTop = ({ eyebrow, title, text }) => (
-  <section className="cz-pagetop">
-    <div className="cz-container cz-narrow">
-      <span className="cz-eyebrow">{eyebrow}</span>
+const PageTop = ({ eyebrow, title, text, crumb, onNavigate }) => (
+  <section className="cz-inner-hero">
+    <div className="cz-inner-hero-bg" aria-hidden="true">
+      <img src={heroSunsetImg} alt="" />
+    </div>
+    <div className="cz-inner-hero-scrim" aria-hidden="true" />
+    <div className="cz-container cz-inner-hero-in">
+      {crumb && (
+        <nav className="cz-breadcrumb" aria-label="Breadcrumb">
+          <a href="/" onClick={(e) => { e.preventDefault(); onNavigate('/'); }}>Home</a>
+          <i className="fa-solid fa-chevron-right" aria-hidden="true" />
+          <span>{crumb}</span>
+        </nav>
+      )}
+      <span className="cz-eyebrow-dash cz-eyebrow-dash-light">{eyebrow}</span>
       <h1>{title}</h1>
-      {text && <p className="cz-lead">{text}</p>}
+      {text && <p className="cz-hero-sub">{text}</p>}
     </div>
   </section>
 );
@@ -17,37 +31,114 @@ const PageTop = ({ eyebrow, title, text }) => (
 export const AboutPage = ({ onNavigate }) => (
   <>
     <PageTop
-      eyebrow="About us"
-      title="Making it simple to find a crane you can trust"
-      text="Cranezo connects people who need to lift with the crane owners and operators who can do it, in one clear and fair booking."
+      eyebrow="About Cranezo"
+      title="Making it simple to book a verified crane you can trust"
+      text="Cranezo connects site teams and builders with verified crane owners and operators—with clear upfront prices, live GPS tracking, and digital receipts."
+      crumb="About"
+      onNavigate={onNavigate}
     />
 
     <section className="cz-section">
-      <div className="cz-container cz-narrow cz-prose">
-        <h2>Why we exist</h2>
-        <p>Finding a crane is usually a chain of phone calls: who has one free, how far is it, what will it cost, will it come on time? Prices are unclear, and it is hard to know whether the crane and the operator are reliable.</p>
-        <p>Cranezo puts that whole chain in one app. A customer chooses the crane and the place. Owners nearby are asked at the same moment. The booking, the payment, the tracking and the receipt all stay in one place, so everyone knows what is happening.</p>
+      <div className="cz-container cz-about-split">
+        <div className="cz-about-media">
+          <img src={craneMobileImg} alt="Verified mobile crane working on a daytime construction site" loading="lazy" />
+          <div className="cz-about-float-badge">
+            <i className="fa-solid fa-shield-halved" aria-hidden="true" />
+            <div>
+              <b>100% Checked Fleet</b>
+              <small>RC, Insurance &amp; HMV Licence Verified</small>
+            </div>
+          </div>
+        </div>
 
-        <h2>Who it is for</h2>
-        <p><strong>Customers</strong> such as builders, contractors, factories and site managers book cranes by the hour or the day. <strong>Crane owners</strong> receive requests from customers near their cranes and run their fleet from their phone. <strong>Operators</strong> get their jobs, navigate to the site and keep their documents verified in one place.</p>
+        <div className="cz-about-copy">
+          <span className="cz-eyebrow-dash cz-eyebrow-left">Why We Exist</span>
+          <h2>Replacing endless broker calls with direct, transparent dispatch</h2>
+          <p>
+            Traditionally, hiring a crane means a chain of uncertain phone calls—who has one available, how far away is it, what will it actually cost, and when will it arrive?
+          </p>
+          <p>
+            Cranezo puts the entire workflow in one place. You select the crane type, pin your site, and send one request that reaches verified owners nearby simultaneously. Pricing, live map tracking, OTP completion, and GST receipts stay clear from start to finish.
+          </p>
+          <div className="cz-about-kpis">
+            <div>
+              <b>7 Types</b>
+              <small>10T to 300T+ fleet range</small>
+            </div>
+            <div>
+              <b>3 Languages</b>
+              <small>English · हिन्दी · తెలుగు</small>
+            </div>
+            <div>
+              <b>Live GPS</b>
+              <small>Yard-to-site tracking</small>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
     <section className="cz-section cz-soft">
       <div className="cz-container">
-        <div className="cz-head">
-          <span className="cz-eyebrow">What we stand for</span>
-          <h2>Four promises</h2>
+        <div className="cz-head cz-head-line">
+          <span className="cz-eyebrow-dash">Ecosystem</span>
+          <h2>One connected platform for every role on site</h2>
+        </div>
+        <div className="cz-grid cz-grid-3">
+          {[
+            [
+              'fa-solid fa-helmet-safety',
+              'Customers & Contractors',
+              'Builders, factories, and site engineers book by the hour, day, or month with clear upfront pricing and live map tracking.',
+              'Get the app',
+              () => {
+                onNavigate('/');
+                setTimeout(() => document.getElementById('download')?.scrollIntoView({ behavior: 'smooth' }), 90);
+              },
+            ],
+            [
+              'fa-solid fa-truck-pickup',
+              'Crane Owners',
+              'Fleet owners receive nearby customer requests directly, set their own rates, assign operators, and track earnings cleanly.',
+              'Register your fleet',
+              () => onNavigate('/join'),
+            ],
+            [
+              'fa-solid fa-id-card-clip',
+              'Certified Operators',
+              'Operators receive job alerts, navigate directly to site pins, follow multilingual safety checks, and view transparent payouts.',
+              'Apply as operator',
+              () => onNavigate('/join'),
+            ],
+          ].map(([icon, title, text, cta, action]) => (
+            <article key={title} className="cz-card cz-eco-card">
+              <span className="cz-icon"><i className={icon} aria-hidden="true" /></span>
+              <h3>{title}</h3>
+              <p>{text}</p>
+              <button type="button" className="cz-link cz-link-btn" onClick={action}>
+                {cta} <i className="fa-solid fa-arrow-right" aria-hidden="true" />
+              </button>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <section className="cz-section">
+      <div className="cz-container">
+        <div className="cz-head cz-head-line">
+          <span className="cz-eyebrow-dash">Our Standards</span>
+          <h2>Four promises built into every booking</h2>
         </div>
         <div className="cz-grid cz-grid-4">
           {[
-            [ShieldCheck, 'Trust', 'Owners and operators are checked before they can take a job.'],
-            [Eye, 'Clarity', 'You see the price before you send a request.'],
-            [Zap, 'Speed', 'Nearby owners are asked at once, and the first to accept gets the job.'],
-            [Handshake, 'Fairness', 'Owners set their own rates, and customers pay what they were shown.'],
-          ].map(([Icon, title, text]) => (
+            ['fa-solid fa-shield-halved', 'Verified Trust', 'Every crane’s RC, insurance, and operator HMV licence is reviewed before taking jobs.'],
+            ['fa-solid fa-indian-rupee-sign', 'Upfront Clarity', 'Hire rate, mobilization distance, and taxes are shown clearly before you confirm.'],
+            ['fa-solid fa-bolt', 'Fast Matching', 'Requests broadcast to suitable nearby owners at once—the first to accept gets the job.'],
+            ['fa-solid fa-key', 'OTP Closure', 'Jobs only close when your site team shares the 4-digit completion code with the operator.'],
+          ].map(([icon, title, text]) => (
             <article key={title} className="cz-card">
-              <span className="cz-icon cz-icon-blue"><Icon size={22} /></span>
+              <span className="cz-icon cz-icon-blue"><i className={icon} aria-hidden="true" /></span>
               <h3>{title}</h3>
               <p>{text}</p>
             </article>
@@ -56,13 +147,41 @@ export const AboutPage = ({ onNavigate }) => (
       </div>
     </section>
 
-    <section className="cz-closing">
-      <div className="cz-container cz-closing-inner">
-        <h2>Ready to lift?</h2>
-        <p>Download the app, or tell us how we can help.</p>
+    <section className="cz-section cz-soft">
+      <div className="cz-container cz-about-split cz-about-split-rev">
+        <div className="cz-about-copy">
+          <span className="cz-eyebrow-dash cz-eyebrow-left">Safety First</span>
+          <h2>How we verify owners, cranes &amp; operators</h2>
+          <ul className="cz-check-list">
+            <li><i className="fa-solid fa-circle-check" aria-hidden="true" /><span><b>Fleet Papers Reviewed:</b> Registration Certificate (RC), fitness, and crane insurance checked before listing.</span></li>
+            <li><i className="fa-solid fa-circle-check" aria-hidden="true" /><span><b>Operator Credentials:</b> Valid Heavy Motor Vehicle (HMV) driving licence and government ID verified by our team.</span></li>
+            <li><i className="fa-solid fa-circle-check" aria-hidden="true" /><span><b>Multilingual Safety Checklists:</b> Operators read safety &amp; operating procedures in English, Hindi, or Telugu.</span></li>
+            <li><i className="fa-solid fa-circle-check" aria-hidden="true" /><span><b>Digital Audit Trail:</b> Every arrival, setup, completion OTP, and payment receipt is logged securely.</span></li>
+          </ul>
+        </div>
+        <div className="cz-about-media">
+          <img src={faqLiftImg} alt="Crane hoisting precast concrete beam safely" loading="lazy" />
+        </div>
+      </div>
+    </section>
+
+    <section className="cz-cta-band">
+      <div className="cz-cta-band-bg" aria-hidden="true">
+        <img src={craneTowerImg} alt="" loading="lazy" />
+      </div>
+      <div className="cz-cta-band-scrim" aria-hidden="true" />
+      <div className="cz-container cz-cta-band-in">
+        <div>
+          <h2>Ready to <span className="cz-hero-amber">Lift Your Next Project?</span></h2>
+          <p>Download the Cranezo app or write to our team for fleet onboarding.</p>
+        </div>
         <div className="cz-actions">
-          <a className="cz-btn cz-btn-dark" href={SITE.playStoreUrl} target="_blank" rel="noopener noreferrer">Get the app</a>
-          <a className="cz-btn cz-btn-outline-light" href="/contact" onClick={(e) => { e.preventDefault(); onNavigate('/contact'); }}>Contact us <ArrowRight size={16} /></a>
+          <a className="cz-btn cz-btn-primary" href={SITE.playStoreUrl} target="_blank" rel="noopener noreferrer">
+            <i className="fa-brands fa-google-play" aria-hidden="true" /> Get the App
+          </a>
+          <a className="cz-btn cz-btn-outline-light" href="/contact" onClick={(e) => { e.preventDefault(); onNavigate('/contact'); }}>
+            Contact Us <i className="fa-solid fa-arrow-right" aria-hidden="true" />
+          </a>
         </div>
       </div>
     </section>
@@ -70,41 +189,144 @@ export const AboutPage = ({ onNavigate }) => (
 );
 
 // ---------------------------------------------------------------------------- Contact
-export const ContactPage = () => {
-  const [form, setForm] = useState({ name: '', email: '', message: '' });
+const TOPICS = ['Booking Help', 'Crane Owner Onboarding', 'Operator Registration', 'Payments & Receipts', 'General Enquiry'];
+
+export const ContactPage = ({ onNavigate }) => {
+  const [topic, setTopic] = useState(TOPICS[0]);
+  const [form, setForm] = useState({ name: '', phone: '', email: '', message: '' });
+  const [copied, setCopied] = useState('');
 
   // there is no mail server behind this page: the message opens in the visitor's own email app
   const onSubmit = (e) => {
     e.preventDefault();
-    const subject = encodeURIComponent(`Cranezo enquiry from ${form.name}`);
-    const body = encodeURIComponent(`${form.message}\n\nName: ${form.name}\nEmail: ${form.email}`);
+    const subject = encodeURIComponent(`[${topic}] Cranezo enquiry from ${form.name}`);
+    const body = encodeURIComponent(
+      `Topic: ${topic}\nName: ${form.name}\nPhone: ${form.phone || 'N/A'}\nEmail: ${form.email}\n\nMessage:\n${form.message}`,
+    );
     window.location.href = `mailto:${SITE.email}?subject=${subject}&body=${body}`;
   };
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
 
+  const copyText = (label, value) => {
+    navigator.clipboard?.writeText(value).then(() => {
+      setCopied(label);
+      setTimeout(() => setCopied(''), 2000);
+    }).catch(() => {});
+  };
+
   return (
     <>
-      <PageTop eyebrow="Contact" title="We are here to help" text="Questions about a booking, your crane or your account? Write to us and we will get back to you." />
+      <PageTop
+        eyebrow="Contact Support"
+        title="We are here to help your site move"
+        text="Questions about an active booking, fleet onboarding, or operator verification? Reach us directly by phone, WhatsApp, or email."
+        crumb="Contact"
+        onNavigate={onNavigate}
+      />
+
       <section className="cz-section">
         <div className="cz-container cz-contact-grid">
           <div className="cz-contact-cards">
-            {SITE.email && <div className="cz-card"><span className="cz-icon"><Mail size={22} /></span><h3>Email</h3><p><a className="cz-link" href={`mailto:${SITE.email}`}>{SITE.email}</a></p></div>}
-            {SITE.phone && <div className="cz-card"><span className="cz-icon"><Phone size={22} /></span><h3>Phone</h3><p>{SITE.phone}</p></div>}
-            {SITE.address && <div className="cz-card"><span className="cz-icon"><MapPin size={22} /></span><h3>Address</h3><p>{SITE.address}</p></div>}
-            <div className="cz-card">
-              <span className="cz-icon cz-icon-blue"><ShieldCheck size={22} /></span>
-              <h3>Already using the app?</h3>
-              <p>Open Help in the app to raise a support request about a booking. It reaches our team faster.</p>
+            {SITE.phone && (
+              <div className="cz-card cz-contact-card">
+                <span className="cz-icon"><i className="fa-solid fa-phone-volume" aria-hidden="true" /></span>
+                <div>
+                  <h3>Phone &amp; Dispatch Desk</h3>
+                  <p>+91 {SITE.phone}</p>
+                  <div className="cz-contact-links">
+                    <a className="cz-link" href={`tel:+91${SITE.phone}`}>Call now <i className="fa-solid fa-arrow-right" aria-hidden="true" /></a>
+                    <a className="cz-link cz-link-wa" href={`https://wa.me/91${SITE.phone}`} target="_blank" rel="noopener noreferrer">
+                      <i className="fa-brands fa-whatsapp" aria-hidden="true" /> WhatsApp
+                    </a>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {SITE.email && (
+              <div className="cz-card cz-contact-card">
+                <span className="cz-icon cz-icon-blue"><i className="fa-solid fa-envelope-open-text" aria-hidden="true" /></span>
+                <div>
+                  <h3>Email Support</h3>
+                  <p>{SITE.email}</p>
+                  <div className="cz-contact-links">
+                    <a className="cz-link" href={`mailto:${SITE.email}`}>Open email <i className="fa-solid fa-arrow-right" aria-hidden="true" /></a>
+                    <button type="button" className="cz-copy-btn" onClick={() => copyText('email', SITE.email)}>
+                      <i className="fa-regular fa-copy" aria-hidden="true" /> {copied === 'email' ? 'Copied!' : 'Copy email'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {SITE.address && (
+              <div className="cz-card cz-contact-card">
+                <span className="cz-icon"><i className="fa-solid fa-location-dot" aria-hidden="true" /></span>
+                <div>
+                  <h3>Registered Office</h3>
+                  <p>{SITE.address}</p>
+                </div>
+              </div>
+            )}
+
+            <div className="cz-card cz-contact-card cz-contact-highlight">
+              <span className="cz-icon cz-icon-blue"><i className="fa-solid fa-headset" aria-hidden="true" /></span>
+              <div>
+                <h3>Already booked in the app?</h3>
+                <p>Open <b>Help &amp; Support</b> inside the Cranezo mobile app to link your booking ID—it reaches our dispatch team fastest.</p>
+                <div className="cz-contact-links">
+                  <button type="button" className="cz-link cz-link-btn" onClick={() => onNavigate('/join')}>
+                    Register Fleet / Operator <i className="fa-solid fa-arrow-right" aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
 
           <form className="cz-form" onSubmit={onSubmit}>
-            <h2>Send us a message</h2>
-            <label><span>Your name</span><input required value={form.name} onChange={set('name')} placeholder="Full name" /></label>
-            <label><span>Email</span><input required type="email" value={form.email} onChange={set('email')} placeholder="you@example.com" /></label>
-            <label><span>How can we help?</span><textarea required rows={5} value={form.message} onChange={set('message')} placeholder="Write your message" /></label>
-            <button type="submit" className="cz-btn cz-btn-primary cz-btn-lg"><Send size={18} /> Send message</button>
-            <p className="cz-muted cz-small">This opens your email app with the message ready to send.</p>
+            <div>
+              <h2>Send us a message</h2>
+              <p className="cz-muted cz-small">Choose a topic and fill out the details below.</p>
+            </div>
+
+            <div className="cz-topic-pills" role="group" aria-label="Enquiry topic">
+              {TOPICS.map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  className={topic === t ? 'active' : ''}
+                  onClick={() => setTopic(t)}
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
+
+            <div className="cz-form-row">
+              <label>
+                <span>Your name</span>
+                <input required value={form.name} onChange={set('name')} placeholder="Full name" />
+              </label>
+              <label>
+                <span>Phone number (optional)</span>
+                <input inputMode="numeric" value={form.phone} onChange={set('phone')} placeholder="10-digit mobile" />
+              </label>
+            </div>
+
+            <label>
+              <span>Email address</span>
+              <input required type="email" value={form.email} onChange={set('email')} placeholder="you@example.com" />
+            </label>
+
+            <label>
+              <span>How can we help?</span>
+              <textarea required rows={5} value={form.message} onChange={set('message')} placeholder="Share your crane requirement, city, or question..." />
+            </label>
+
+            <button type="submit" className="cz-btn cz-btn-primary cz-btn-lg">
+              <i className="fa-solid fa-paper-plane" aria-hidden="true" /> Open in Email App
+            </button>
+            <p className="cz-muted cz-small">This prepares your message with your selected topic in your default email client.</p>
           </form>
         </div>
       </section>
@@ -113,14 +335,17 @@ export const ContactPage = () => {
 };
 
 // ---------------------------------------------------------------------------- Privacy and Terms (written in the admin panel)
-export const LegalPage = ({ type }) => {
+export const LegalPage = ({ type, onNavigate }) => {
   const [page, setPage] = useState(null);
   const [error, setError] = useState('');
 
   useEffect(() => {
     let alive = true;
-    setPage(null);
-    setError('');
+    const reset = requestAnimationFrame(() => {
+      if (!alive) return;
+      setPage(null);
+      setError('');
+    });
     (async () => {
       try {
         const res = await fetch(`${API_BASE}/api/content/legal`, {
@@ -133,27 +358,64 @@ export const LegalPage = ({ type }) => {
         if (alive) setError(err.message);
       }
     })();
-    return () => { alive = false; };
+    return () => { alive = false; cancelAnimationFrame(reset); };
   }, [type]);
 
-  const fallback = type === 'privacy' ? 'Privacy policy' : 'Terms & conditions';
+  const fallback = type === 'privacy' ? 'Privacy Policy' : 'Terms & Conditions';
   return (
     <>
-      <PageTop eyebrow="Legal" title={page ? page.title : fallback} text={page && page.intro} />
+      <PageTop
+        eyebrow="Legal Documentation"
+        title={page ? page.title : fallback}
+        text={page && page.intro}
+        crumb={fallback}
+        onNavigate={onNavigate}
+      />
+
       <section className="cz-section">
-        <div className="cz-container cz-narrow cz-prose">
-          {!page && !error && <p className="cz-muted">Loading…</p>}
-          {error && <p className="cz-muted">{error}</p>}
+        <div className="cz-container cz-legal-layout">
+          {!page && !error && (
+            <div className="cz-legal-state">
+              <i className="fa-solid fa-spinner fa-spin" aria-hidden="true" />
+              <span>Loading document…</span>
+            </div>
+          )}
+          {error && (
+            <div className="cz-legal-state cz-legal-error">
+              <i className="fa-solid fa-circle-exclamation" aria-hidden="true" />
+              <span>{error}</span>
+            </div>
+          )}
+
           {page && (
             <>
-              {page.last_updated && <p className="cz-muted cz-small">Last updated: {new Date(page.last_updated).toLocaleDateString('en-IN', { day: '2-digit', month: 'long', year: 'numeric' })}</p>}
-              {page.sections.map((s) => (
-                <div key={s.number}>
-                  <h2>{s.number}. {s.title}</h2>
-                  {s.subtitle && <h3>{s.subtitle}</h3>}
-                  <p style={{ whiteSpace: 'pre-line' }}>{s.body}</p>
+              <aside className="cz-legal-toc" aria-label="Document sections">
+                <div className="cz-card">
+                  <h4>Contents</h4>
+                  {page.last_updated && (
+                    <p className="cz-muted cz-small">
+                      Updated {new Date(page.last_updated).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
+                    </p>
+                  )}
+                  <ul>
+                    {page.sections.map((s) => (
+                      <li key={s.number}>
+                        <a href={`#sec-${s.number}`}>{s.number}. {s.title}</a>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
-              ))}
+              </aside>
+
+              <div className="cz-prose cz-legal-body">
+                {page.sections.map((s) => (
+                  <article key={s.number} id={`sec-${s.number}`} className="cz-legal-sec">
+                    <h2>{s.number}. {s.title}</h2>
+                    {s.subtitle && <h3>{s.subtitle}</h3>}
+                    <p style={{ whiteSpace: 'pre-line' }}>{s.body}</p>
+                  </article>
+                ))}
+              </div>
             </>
           )}
         </div>
@@ -163,7 +425,7 @@ export const LegalPage = ({ type }) => {
 };
 
 // ---------------------------------------------------------------------------- Delete account (Play Store "account deletion" URL)
-export const DeleteAccountPage = () => {
+export const DeleteAccountPage = ({ onNavigate }) => {
   const [form, setForm] = useState({ name: '', mobile: '', email: '' });
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
 
@@ -177,33 +439,60 @@ export const DeleteAccountPage = () => {
 
   return (
     <>
-      <PageTop eyebrow="Your data" title="Delete your Cranezo account" text="You can ask us to delete your account and the personal data linked to it at any time." />
+      <PageTop
+        eyebrow="Data & Privacy Control"
+        title="Delete your Cranezo account"
+        text="You can request permanent deletion of your Cranezo account and personal data at any time."
+        crumb="Delete Account"
+        onNavigate={onNavigate}
+      />
+
       <section className="cz-section">
-        <div className="cz-container cz-narrow cz-prose">
-          <h2>How to request deletion</h2>
-          <p><strong>In the app:</strong> open Help and raise a support request titled "Delete my account".</p>
-          <p><strong>By email:</strong> write to <a className="cz-link" href={`mailto:${SITE.email}`}>{SITE.email}</a>, or use the form below. Please include the mobile number you registered with, so we can find your account.</p>
-          <p>We confirm the request with a one-time code sent to your registered mobile number, then complete the deletion within 30 days.</p>
+        <div className="cz-container">
+          <div className="cz-grid cz-grid-3 cz-del-steps">
+            <article className="cz-card">
+              <span className="cz-icon"><i className="fa-solid fa-mobile-screen-button" aria-hidden="true" /></span>
+              <h3>1. Submit Request</h3>
+              <p>Raise a &ldquo;Delete my account&rdquo; support ticket inside the Cranezo app, or submit the form below.</p>
+            </article>
+            <article className="cz-card">
+              <span className="cz-icon cz-icon-blue"><i className="fa-solid fa-key" aria-hidden="true" /></span>
+              <h3>2. OTP Verification</h3>
+              <p>Our support team confirms the deletion request using a one-time code sent to your registered mobile number.</p>
+            </article>
+            <article className="cz-card">
+              <span className="cz-icon"><i className="fa-solid fa-check-double" aria-hidden="true" /></span>
+              <h3>3. Deleted Within 30 Days</h3>
+              <p>Personal profile, uploaded documents, crane listings, and notification tokens are permanently removed.</p>
+            </article>
+          </div>
 
-          <h2>What is deleted</h2>
-          <p>Your profile (name, mobile number, email, photo, address), the documents you uploaded (licence, ID and business documents), crane details and photos, your saved devices and push-notification tokens, and your support messages.</p>
-
-          <h2>What we may keep</h2>
-          <p>Booking, payment, invoice and settlement records are kept for the period required by Indian tax and accounting law, without your personal details where possible. Records needed to resolve an open dispute or a safety complaint are kept until it is closed.</p>
-
-          <h2>Before you delete</h2>
-          <p>Finish or cancel any running booking and clear any pending settlement. Deletion cannot be undone. You can register again later as a new user.</p>
+          <div className="cz-grid cz-grid-2 cz-del-details">
+            <article className="cz-card">
+              <h3><i className="fa-solid fa-trash-can" aria-hidden="true" /> What is deleted</h3>
+              <p>Your profile (name, mobile number, email, photo, address), uploaded documents (licence, ID, business papers), crane listings and photos, saved devices, push-notification tokens, and support messages.</p>
+            </article>
+            <article className="cz-card">
+              <h3><i className="fa-solid fa-file-shield" aria-hidden="true" /> What we may retain</h3>
+              <p>Booking, payment, invoice, and settlement records are retained as required by Indian tax and accounting law (without personal profile details where possible). Open safety complaints or disputes are retained until resolved.</p>
+            </article>
+          </div>
         </div>
       </section>
+
       <section className="cz-section cz-soft">
         <div className="cz-container cz-narrow">
           <form className="cz-form" onSubmit={onSubmit}>
-            <h2>Request account deletion</h2>
+            <div>
+              <h2>Request account deletion</h2>
+              <p className="cz-muted cz-small">Finish or cancel any active booking and settle pending balances before submitting. Deletion cannot be undone.</p>
+            </div>
             <label><span>Your name</span><input required value={form.name} onChange={set('name')} placeholder="Full name" /></label>
             <label><span>Registered mobile number</span><input required inputMode="numeric" value={form.mobile} onChange={set('mobile')} placeholder="10-digit mobile number" /></label>
             <label><span>Email</span><input required type="email" value={form.email} onChange={set('email')} placeholder="you@example.com" /></label>
-            <button type="submit" className="cz-btn cz-btn-primary cz-btn-lg"><Send size={18} /> Send deletion request</button>
-            <p className="cz-muted cz-small">This opens your email app with the request ready to send.</p>
+            <button type="submit" className="cz-btn cz-btn-primary cz-btn-lg">
+              <i className="fa-solid fa-paper-plane" aria-hidden="true" /> Send Deletion Request
+            </button>
           </form>
         </div>
       </section>

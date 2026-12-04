@@ -41,7 +41,7 @@
 /* ---------- top ---------- */
 .cz3-top { position: absolute; top: 0; left: 0; right: 0; z-index: 5; padding: 18px clamp(16px, 4vw, 48px); }
 .cz3-logo { display: inline-flex; background: rgba(255, 255, 255, 0.94); border-radius: 14px; padding: 7px 14px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35); }
-.cz3-logo img { height: 30px; width: auto; display: block; }
+.cz3-logo img { height: auto; width: clamp(160px, 42vw, 200px); display: block; }
 
 /* ---------- words ---------- */
 .cz3-copy { position: absolute; z-index: 4; left: clamp(16px, 5vw, 72px); top: clamp(88px, 12vh, 132px); width: min(900px, 90vw); }

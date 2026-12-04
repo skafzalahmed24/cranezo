@@ -340,7 +340,7 @@ export const MapStory = ({ p, stage, portrait }) => {
         <circle cx={HUB.x} cy={HUB.y} r={64 * u} fill="none" stroke="#f5a000" strokeWidth={4 * u} className="cz3-ping-s" />
         <g transform={`translate(0 ${152 * u})`}><Bubble x={HUB.x} y={HUB.y - 22 * u} text={p < 0.24 ? 'Finding a crane near you…' : 'Crane found ✓ request sent'} color="#f5a000" u={u} show /></g>
         <rect x={HUB.x - 100 * u} y={HUB.y - 30 * u} width={200 * u} height={60 * u} rx={18 * u} fill="#fff" stroke="#f5a000" strokeWidth={3.5 * u} />
-        <image href={logoImg} x={HUB.x - 82 * u} y={HUB.y - 22 * u} width={164 * u} height={44 * u} preserveAspectRatio="xMidYMid meet" />
+        <image href={logoImg} x={HUB.x - 82 * u} y={HUB.y - 23 * u} width={178 * u} height={46 * u} preserveAspectRatio="xMidYMid meet" />
         {req > 0 && req < 1 && <circle cx={reqPt.x} cy={reqPt.y} r={11 * u} fill="#38bdf8" stroke="#fff" strokeWidth={3 * u} />}
         {ack > 0 && ack < 1 && <circle cx={ackPt.x} cy={ackPt.y} r={11 * u} fill="#22c55e" stroke="#fff" strokeWidth={3 * u} />}
       </g>
