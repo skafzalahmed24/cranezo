@@ -9,3 +9,10 @@
   .cz-header-right .cz-nav-cta { padding-left: 12px; padding-right: 12px; font-size: 13px; }
   .cz-header-right .cz-soon { display: none; }
 }
+/* small phones: make room so the menu button stays on screen */
+@media (max-width: 360px) {
+  .cz-header .cz-header-inner { gap: 8px; }
+  .cz-header .cz-logo img { max-width: 124px; height: auto; }
+  .cz-header .cz-header-right { gap: 6px; }
+  .cz-header .cz-lang button { padding: 5px 7px; font-size: 11px; }
+}

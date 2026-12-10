@@ -237,7 +237,7 @@ Replacing endless broker calls with direct, transparent dispatch|दलालो
 Traditionally, hiring a crane means a chain of uncertain phone calls—who has one available, how far away is it, what will it actually cost, and when will it arrive?|आम तौर पर क्रेन किराए पर लेने के लिए कई फ़ोन करने पड़ते हैं — किसके पास क्रेन है, कितनी दूर है, असल में कितना खर्च होगा और कब पहुँचेगी?
 Cranezo puts the entire workflow in one place. You select the crane type, pin your site, and send one request that reaches verified owners nearby simultaneously. Pricing, live map tracking, OTP completion, and GST receipts stay clear from start to finish.|Cranezo में सब कुछ एक जगह है। क्रेन का प्रकार चुनें, साइट का स्थान लगाएँ और एक अनुरोध भेजें जो पास के सभी जाँचे हुए मालिकों तक एक साथ पहुँचता है। कीमत, लाइव ट्रैकिंग, OTP और GST रसीद शुरू से आख़िर तक साफ़ रहते हैं।
 7 Types|7 प्रकार
-10T to 300T+ fleet range|10T से 300T+ तक की क्रेन
+10T to 1000T+ fleet range|10T से 1000T+ तक की क्रेन
 3 Languages|3 भाषाएँ
 Yard-to-site tracking|यार्ड से साइट तक ट्रैकिंग
 Ecosystem|हमारा नेटवर्क

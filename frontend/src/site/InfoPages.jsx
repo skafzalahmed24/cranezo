@@ -83,7 +83,7 @@ export const AboutPage = ({ onNavigate }) => (
           <div className="cz-about-kpis">
             <div>
               <b>7 Types</b>
-              <small>10T to 300T+ fleet range</small>
+              <small>10T to 1000T+ fleet range</small>
             </div>
             <div>
               <b>3 Languages</b>

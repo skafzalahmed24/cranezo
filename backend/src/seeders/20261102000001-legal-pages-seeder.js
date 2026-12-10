@@ -31,7 +31,7 @@ const PAGES = [
       { title: 'Your Rights', subtitle: 'Your choices and controls over your data', body: 'You can view and update your personal information in the app, change your notification preferences, and contact us to request access to or deletion of your data.' },
       { title: 'Cookies and Tracking', subtitle: 'How we use cookies and similar tools', body: 'We may use cookies and similar technologies to keep you signed in, remember your preferences and understand how the app is used.' },
       { title: 'Third-Party Services', subtitle: 'Links to external services', body: 'The app may link to or integrate third-party services such as payment providers and maps. Their use of your information is governed by their own privacy policies.' },
-      { title: 'Contact Us', subtitle: 'Get in touch for privacy-related queries', body: 'For questions about this Privacy Policy, contact our support team at support@cranezo.com.' }
+      { title: 'Contact Us', subtitle: 'Get in touch for privacy-related queries', body: 'For questions about this Privacy Policy, contact our support team at info@fleetxw.com.' }
     ]
   }
 ];

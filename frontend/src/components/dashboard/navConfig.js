@@ -57,7 +57,8 @@ export const GROUPS = [
     id: 'access', label: 'Access', color: '#94a3b8',
     pages: [
       { id: 'admin-access', label: 'Admins & Roles', hint: 'Staff logins', icon: UserCog },
-      { id: 'clear-data', label: 'Clear Database', hint: 'Danger zone', icon: DatabaseZap },
+      // Hidden from the menu (this also closes /admin/clear-data). Uncomment to bring it back.
+      // { id: 'clear-data', label: 'Clear Database', hint: 'Danger zone', icon: DatabaseZap },
     ],
   },
 ];

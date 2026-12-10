@@ -10,7 +10,7 @@ const OPERATOR = {
   constitution: 'Proprietorship',
   gstin: '37AZCPD3387J1Z7',
   address: '1-25/9, GFCL Road, Valasapakala Junction, Kakinada, East Godavari, Andhra Pradesh, 533005, India',
-  email: 'support@cranezo.com',
+  email: 'info@fleetxw.com',
   phone: '+91 97057 99889',
   site: 'https://cranezo.com'
 };
@@ -36,7 +36,7 @@ const TERMS = {
     {
       title: 'Eligibility and your account',
       subtitle: 'Who may use the App and how accounts work',
-      body: '• You must be at least 18 years old and capable of entering into a binding contract under the Indian Contract Act, 1872.\n• You sign in with your mobile number and a one-time password (OTP) sent by SMS. You must use a number that belongs to you.\n• One mobile number can hold one account for each role (Owner, Operator, Customer). You choose your role when you register.\n• You must give true, current and complete information and keep it up to date. Giving false details, or using another person\'s identity or documents, is a breach of these Terms.\n• You are responsible for everything done through your account and your phone. Keep your phone and OTP safe, and tell us immediately at support@cranezo.com if you think someone else has used your account.\n• Owners may add employees and Operators to their business account. The Owner is responsible for what those people do on the App.'
+      body: '• You must be at least 18 years old and capable of entering into a binding contract under the Indian Contract Act, 1872.\n• You sign in with your mobile number and a one-time password (OTP) sent by SMS. You must use a number that belongs to you.\n• One mobile number can hold one account for each role (Owner, Operator, Customer). You choose your role when you register.\n• You must give true, current and complete information and keep it up to date. Giving false details, or using another person\'s identity or documents, is a breach of these Terms.\n• You are responsible for everything done through your account and your phone. Keep your phone and OTP safe, and tell us immediately at info@fleetxw.com if you think someone else has used your account.\n• Owners may add employees and Operators to their business account. The Owner is responsible for what those people do on the App.'
     },
     {
       title: 'Roles and what each person agrees to',
@@ -91,7 +91,7 @@ const TERMS = {
     {
       title: 'Disputes and complaints',
       subtitle: 'How we help when something goes wrong',
-      body: 'If a job goes wrong (damage, delay, non-arrival, price disagreement, misconduct, or a payment problem), raise a complaint from the booking in the App, or write to support@cranezo.com, within 7 days of the job. Please include photos and details.\n\nWe will look at the records on the App (bookings, messages, location, photos, payments) and may ask both sides for more information. We will try to help the parties settle fairly, and we may hold, release or refund money held on the Platform based on what we find. Because the work contract is between the Customer and the Owner, claims for loss, damage or injury caused at the site are between those parties and, where relevant, their insurers. Our decision on Platform money and account action is final within the App, but it does not take away anyone\'s right to go to a court.'
+      body: 'If a job goes wrong (damage, delay, non-arrival, price disagreement, misconduct, or a payment problem), raise a complaint from the booking in the App, or write to info@fleetxw.com, within 7 days of the job. Please include photos and details.\n\nWe will look at the records on the App (bookings, messages, location, photos, payments) and may ask both sides for more information. We will try to help the parties settle fairly, and we may hold, release or refund money held on the Platform based on what we find. Because the work contract is between the Customer and the Owner, claims for loss, damage or injury caused at the site are between those parties and, where relevant, their insurers. Our decision on Platform money and account action is final within the App, but it does not take away anyone\'s right to go to a court.'
     },
     {
       title: 'Suspension and termination',

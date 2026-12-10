@@ -21,7 +21,7 @@ ${defaultToken}
 `,
     contact: {
       name: 'Cranezo API Support',
-      email: 'support@cranezo.com',
+      email: 'info@fleetxw.com',
       url: 'https://cranezo.com'
     }
   },

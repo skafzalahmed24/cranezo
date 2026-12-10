@@ -15,7 +15,8 @@
 .sv-card-body { display: flex; flex: 1; flex-direction: column; gap: 10px; padding: 18px; }
 .sv-card-body h3 { font-size: 19px; }
 .sv-card-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: auto; padding-top: 6px; }
-.sv-card-actions .cz-btn { flex: 1; justify-content: center; }
+/* side by side when there is room, one under the other when not; the text never breaks into two lines */
+.sv-card-actions .cz-btn { flex: 1 1 120px; justify-content: center; gap: 6px; padding: 11px 10px; font-size: 14px; white-space: nowrap; }
 
 .sv-specs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0; }
 .sv-specs div { display: grid; grid-template-columns: 20px 1fr; column-gap: 8px; align-items: center; padding: 10px; border-radius: 12px; background: var(--cz-soft); }
