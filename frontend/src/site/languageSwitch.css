@@ -1,0 +1,11 @@
+.cz-lang { display: inline-flex; flex: none; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(11, 31, 63, 0.75); border: 1px solid rgba(255, 255, 255, 0.28); }
+.cz-lang button { border: 0; border-radius: 999px; padding: 6px 10px; background: none; color: #fff; font-family: inherit; font-size: 12px; font-weight: 700; line-height: 1.2; cursor: pointer; }
+.cz-lang button.on { background: #f59e0b; color: #1a1000; }
+
+/* the header buttons stay on one line next to the language switch */
+.cz-header-right { gap: 8px; }
+.cz-header-right .cz-nav-cta { white-space: nowrap; }
+@media (min-width: 861px) and (max-width: 1240px) {
+  .cz-header-right .cz-nav-cta { padding-left: 12px; padding-right: 12px; font-size: 13px; }
+  .cz-header-right .cz-soon { display: none; }
+}

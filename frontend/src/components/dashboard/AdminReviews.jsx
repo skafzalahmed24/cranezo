@@ -1,3 +1,4 @@
+import { useQueryState } from '../../utils/router';
 import React, { useCallback, useEffect, useState } from 'react';
 import { apiRequest } from '../../utils/api';
 import { PageHeader, Section, Stats, Table, ErrorBox, Pager, muted, when } from './financeUi';
@@ -10,8 +11,8 @@ export const AdminReviews = () => {
   const [rows, setRows] = useState([]);
   const [summary, setSummary] = useState(null);
   const [total, setTotal] = useState(0);
-  const [page, setPage] = useState(0);
-  const [rating, setRating] = useState('');
+  const [page, setPage] = useQueryState('page', 0);
+  const [rating, setRating] = useQueryState('rating', '');
   const [error, setError] = useState('');
 
   const load = useCallback(async () => {

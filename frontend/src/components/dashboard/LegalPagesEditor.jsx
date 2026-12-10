@@ -1,3 +1,4 @@
+import { useQueryState } from '../../utils/router';
 import React, { useCallback, useEffect, useState } from 'react';
 import { ArrowUp, ArrowDown, Trash2, Plus, Save } from 'lucide-react';
 import { apiRequest } from '../../utils/api';
@@ -41,7 +42,7 @@ const toDraft = (page) => ({
  * Saving replaces the whole page; the apps pick it up the next time the screen opens.
  */
 export const LegalPagesEditor = () => {
-  const [type, setType] = useState('terms');
+  const [type, setType] = useQueryState('doc', 'terms');
   const [original, setOriginal] = useState(null);
   const [draft, setDraft] = useState(null);
   const [loading, setLoading] = useState(false);

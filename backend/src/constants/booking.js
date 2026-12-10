@@ -43,8 +43,8 @@ const BOOKING_CONFIG = {
   MATCH_RADIUS_KM: 20,
   // average speed used for the ETA estimate (heavy vehicle)
   AVG_SPEED_KMPH: 20,
-  // design: "Hours - Minimum 4 hours"
-  MIN_HOURS: 4,
+  // the shortest booking anyone can make; each crane sets its own minimum on top (4 unless the owner changes it)
+  MIN_HOURS: 2,
   MAX_HOURS: 12,
   FULL_DAY_HOURS: 8,
   MAX_DAYS: 30,

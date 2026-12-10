@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { call, saveSession } from './ownerApi';
+import { useQueryState } from '../utils/router';
 
 /** Owner: mobile OTP. Employee: the email and password the owner made for them. */
 export default function OwnerAuth({ onSignedIn, onHome }) {
-  const [mode, setMode] = useState('owner'); // owner | employee | register
+  const [mode, setMode] = useQueryState('mode', 'owner'); // owner | employee
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');

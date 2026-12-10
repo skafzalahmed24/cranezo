@@ -1,3 +1,5 @@
+import { SegTabs } from './Menu';
+import { useTab } from '../../utils/router';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { apiRequest } from '../../utils/api';
 import { PageHeader, Section, Table, Badge, ErrorBox, OkBox, input, label, muted, when } from './financeUi';
@@ -11,7 +13,7 @@ const EMPTY_STAFF = { id: null, name: '', email: '', password: '', access_role_i
  *  - Staff logins: each person gets their own email and password and one role; they only see and use their modules
  */
 export const AdminAccess = () => {
-  const [tab, setTab] = useState('staff');
+  const [tab, setTab] = useTab('staff');
   const [catalog, setCatalog] = useState([]);
   const [roles, setRoles] = useState([]);
   const [staff, setStaff] = useState([]);
@@ -144,10 +146,7 @@ export const AdminAccess = () => {
       <ErrorBox message={error} />
       <OkBox message={notice} />
 
-      <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
-        <button type="button" className={tab === 'staff' ? 'cranezo-btn-primary-amber' : 'cranezo-btn-secondary'} onClick={() => setTab('staff')}>Staff logins</button>
-        <button type="button" className={tab === 'roles' ? 'cranezo-btn-primary-amber' : 'cranezo-btn-secondary'} onClick={() => setTab('roles')}>Roles</button>
-      </div>
+      <SegTabs tabs={[['staff', 'Staff logins'], ['roles', 'Roles']]} active={tab} onChange={setTab} />
 
       {tab === 'staff' && !staffForm && (
         <Section title="Staff logins" right={<button type="button" className="cranezo-btn-primary" onClick={() => setStaffForm({ ...EMPTY_STAFF })} disabled={!roles.length}>New login</button>}>

@@ -1,3 +1,4 @@
+import { useQueryState } from '../../utils/router';
 import React, { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, XCircle, Clock, Search, FileText, X } from 'lucide-react';
 import { apiRequest, fileUrl } from '../../utils/api';
@@ -42,9 +43,10 @@ const hoursWaiting = (submittedAt) =>
 const PAGE_SIZE = 10;
 
 export const CraneApprovals = ({ onReviewed }) => {
-  const [statusFilter, setStatusFilter] = useState('0');
-  const [search, setSearch] = useState('');
-  const [page, setPage] = useState(1);
+  const [statusFilter, setStatusFilter] = useQueryState('status', '0');
+  const [search, setSearch] = useQueryState('q', '');
+  const [page, setPage] = useQueryState('page', 1);
+  const [openId, setOpenId] = useQueryState('crane', null, { push: true });
   const [cranes, setCranes] = useState([]);
   const [totalItems, setTotalItems] = useState(0);
   const totalPages = Math.max(1, Math.ceil(totalItems / PAGE_SIZE));
@@ -82,19 +84,26 @@ export const CraneApprovals = ({ onReviewed }) => {
     return () => clearTimeout(timer);
   }, [load]);
 
-  const openCrane = async (id) => {
-    setError('');
+  const openCrane = (id) => setOpenId(String(id));
+
+  // the open crane is in the address, so it is still open after a reload
+  useEffect(() => {
     setRejecting(false);
     setReason('');
-    try {
-      const res = await apiRequest('/admin/cranes/get', { method: 'POST', body: { crane_id: id } });
-      setSelected(res.data);
-    } catch (err) {
-      setError(err.message);
+    if (openId === null) {
+      setSelected(null);
+      return undefined;
     }
-  };
+    let alive = true;
+    setError('');
+    apiRequest('/admin/cranes/get', { method: 'POST', body: { crane_id: openId } })
+      .then((res) => { if (alive) setSelected(res.data); })
+      .catch((err) => { if (alive) setError(err.message); });
+    return () => { alive = false; };
+  }, [openId]);
 
   const closeModal = () => {
+    setOpenId(null);
     setSelected(null);
     setRejecting(false);
     setReason('');
@@ -177,7 +186,7 @@ export const CraneApprovals = ({ onReviewed }) => {
 
       <div style={{ ...cardStyle, padding: '8px' }}>
         <div className="cranezo-table-container">
-          <table className="cranezo-table">
+          <table className="cranezo-table cranezo-table-pinned">
             <thead>
               <tr>
                 <th>Crane</th>
@@ -196,7 +205,7 @@ export const CraneApprovals = ({ onReviewed }) => {
                   <td>
                     <span className="cranezo-booking-id highlight">{crane.crane_code}</span>
                   </td>
-                  <td>
+                  <td style={{ whiteSpace: 'normal', minWidth: 110 }}>
                     {crane.crane_type_name} · {crane.capacity_name}
                   </td>
                   <td>{crane.registration_number}</td>

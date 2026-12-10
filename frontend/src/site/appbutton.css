@@ -1,0 +1,20 @@
+/* "Coming soon" app badge and the registration buttons in the banner */
+
+.cz-soon { display: inline-flex; align-items: center; gap: 11px; padding: 8px 18px; border-radius: 14px; border: 2px dashed rgba(251, 191, 36, .75); background: #0b1730; color: #fff; cursor: default; white-space: nowrap; }
+.cz-soon > i { font-size: 20px; color: #fbbf24; animation: czSoon 1.8s ease-in-out infinite; }
+.cz-soon > span { display: grid; text-align: left; line-height: 1.15; }
+.cz-soon small { font-size: 10px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: #fbbf24; }
+.cz-soon b { font-size: 14.5px; font-weight: 800; }
+@keyframes czSoon { 50% { scale: 1.22; } }
+
+.cz-crew { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 22px; }
+.cz-site .cz-crew a { display: inline-flex; align-items: center; gap: 9px; padding: 11px 18px; border-radius: 999px; border: 1.5px solid rgba(255, 255, 255, .35); background: rgba(255, 255, 255, .09); backdrop-filter: blur(8px); color: #fff; font-size: 14px; font-weight: 800; transition: translate .2s, background .2s, color .2s, border-color .2s; }
+.cz-site .cz-crew a i { color: #fbbf24; }
+.cz-site .cz-crew a:hover { translate: 0 -3px; background: #fff; border-color: #fff; color: #0b1f3f; }
+.cz-site .cz-crew a:hover i { color: #ea7a0b; }
+
+.cz-header-right .cz-soon { padding: 5px 14px; }
+.cz-nav .cz-soon { display: none; }
+@media (max-width: 1180px) { .cz-header-right .cz-soon { display: none; } }
+@media (max-width: 860px) { .cz-nav .cz-soon { display: inline-flex; justify-content: center; margin-top: 8px; } }
+@media (max-width: 600px) { .cz-site .cz-crew a { flex: 1 1 100%; justify-content: center; } }

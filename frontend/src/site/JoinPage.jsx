@@ -4,6 +4,10 @@ import logoImg from '../assets/logo.png';
 import { API_BASE, fileUrl } from '../utils/api';
 import { SITE } from './siteConfig';
 import './join.css';
+import './motion.css';
+import { useMotion } from './motion';
+import LanguageSwitch from './LanguageSwitch';
+import { useTranslatedPage } from './i18n/language';
 
 const OWNER_EQUIPMENT = [
   ['hydra', 'Hydra Crane (12T / 14T / 15T)'],
@@ -138,13 +142,17 @@ const Check2 = ({ checked, onChange, children }) => (
 );
 
 export default function JoinPage() {
-  const [kind, setKind] = useState('owner');
+  // /join?as=operator opens the operator form straight away
+  const [kind, setKind] = useState(() => (new URLSearchParams(window.location.search).get('as') === 'operator' ? 'operator' : 'owner'));
   const [form, setForm] = useState(empty);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState(false);
   const formRef = useRef(null);
   useReveal();
+  const rootRef = useRef(null);
+  useMotion(rootRef);
+  useTranslatedPage(rootRef);
   const f = form[kind];
   const set = (patch) => setForm({ ...form, [kind]: { ...f, ...patch } });
   const phone = SITE.phone;
@@ -176,10 +184,11 @@ export default function JoinPage() {
   };
 
   return (
-    <div className="jn">
+    <div className="jn" ref={rootRef}>
       <header className="jn-top">
         <a className="jn-logo" href="/" aria-label="Cranezo home"><img src={logoImg} alt="Cranezo" /></a>
         <div className="jn-contact">
+          <LanguageSwitch />
           {phone && <a href={`tel:+91${phone}`} className="jn-call"><Phone size={16} aria-hidden="true" /> <span>{phone}</span></a>}
           {phone && <a href={`https://wa.me/91${phone}`} target="_blank" rel="noopener noreferrer" className="jn-wa"><MessageCircle size={16} aria-hidden="true" /> <span>WhatsApp</span></a>}
         </div>

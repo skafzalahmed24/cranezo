@@ -13,6 +13,7 @@ const { parseRange } = require('../utils/range');
 const { notificationService } = require('./notification.service');
 const { ServiceError } = require('./crane.service');
 const billing = require('./billing');
+const hourPricing = require('./hourPricing');
 
 const C = BOOKING_CONFIG;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -115,17 +116,21 @@ const durationLabel = (b) => {
 };
 const SERVICE_TYPE = { hours: 'Hourly', full_day: 'Full Day', days: 'Multiple Days', months: 'Monthly' };
 
-/** Operator and fuel are included in the hourly rate for now, so only the crane rental is charged */
-const computePrice = (hourlyRate, hours) => {
-  const craneRental = money(Number(hourlyRate) * hours);
+/** Operator and fuel are included in the hourly rate for now, so only the crane rental (less any longer-booking discount) is charged */
+const computePrice = (crane, hours) => {
+  const hire = hourPricing.hireFor(crane.hourlyRate, crane.hourDiscounts, hours);
+  const craneRental = hire.price;
   const operatorCharges = 0;
   const fuelCharges = 0;
   const otherCharges = 0;
   const totalAmount = money(craneRental + operatorCharges + fuelCharges + otherCharges);
   const advanceAmount = money((totalAmount * C.ADVANCE_PERCENT) / 100);
   return {
-    hourly_rate: money(hourlyRate),
+    hourly_rate: money(crane.hourlyRate),
     duration_hours: hours,
+    regular_price: hire.regular_price,
+    discount_amount: hire.discount_amount,
+    discount_percent: hire.discount_percent,
     crane_rental: craneRental,
     operator_charges: operatorCharges,
     fuel_charges: fuelCharges,
@@ -139,9 +144,18 @@ const computePrice = (hourlyRate, hours) => {
   };
 };
 
+/** Shows the regular crane hire and the saving as two lines that add up to what is charged */
+const withDiscountLine = (lines, price) => {
+  if (!price.discount_amount) return lines;
+  return lines.flatMap((l) => (l.key !== 'crane_hire' ? [l] : [
+    { ...l, amount: price.regular_price },
+    { key: 'hour_discount', label: `Discount for ${price.duration_hours} hours (${price.discount_percent}% off)`, amount: -price.discount_amount }
+  ]));
+};
+
 /** Crane details / confirm screen: crane hire plus the owner's charges and GST, as the customer will be billed */
 const quotedPrice = async (crane, hours) => {
-  const price = computePrice(crane.hourlyRate, hours);
+  const price = computePrice(crane, hours);
   const settings = await billing.ownerSettings(crane.ownerId);
   const bill = billing.quote({ craneRental: price.total_amount, charges: settings.charges, gstPercent: settings.gst_percent });
   return {
@@ -150,7 +164,9 @@ const quotedPrice = async (crane, hours) => {
     gst_percent: bill.gst_percent,
     gst_amount: bill.gst_amount,
     total_payable: bill.total,
-    breakdown: billing.breakdownLines({ ...bill, platform_fee: 0, operator_commission: { set: false } })
+    // every length of booking this crane discounts, so the customer can compare before choosing
+    hour_prices: hourPricing.priceTable(crane.hourlyRate, crane.hourDiscounts, Math.max(C.MIN_HOURS, crane.minimumHours)),
+    breakdown: withDiscountLine(billing.breakdownLines({ ...bill, platform_fee: 0, operator_commission: { set: false } }), price)
   };
 };
 
@@ -527,7 +543,8 @@ class BookingService {
         eta_minutes: etaMinutes(distanceKm),
         hourly_rate: money(crane.hourlyRate),
         minimum_hours: crane.minimumHours,
-        price: computePrice(crane.hourlyRate, req.hours)
+        hour_prices: hourPricing.priceTable(crane.hourlyRate, crane.hourDiscounts, Math.max(C.MIN_HOURS, crane.minimumHours)),
+        price: computePrice(crane, req.hours)
       };
     });
 
@@ -611,7 +628,7 @@ class BookingService {
     });
     if (duplicate) throw new ServiceError('You already have a booking request for this crane at that time.', 409);
 
-    const price = computePrice(crane.hourlyRate, duration.hours);
+    const price = computePrice(crane, duration.hours);
     // the owner's charges and GST at booking time are copied onto the booking, so the customer's bill never changes later
     const ownerBilling = await billing.ownerSettings(crane.ownerId);
     const ttlMinutes = req.startType === 'now' ? C.REQUEST_TTL_NOW_MINUTES : C.REQUEST_TTL_SCHEDULED_MINUTES;

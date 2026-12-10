@@ -1,3 +1,4 @@
+import { useQueryState, useQueryFilters } from '../../utils/router';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { apiRequest } from '../../utils/api';
 import { PageHeader, Section, Stats, Table, Badge, ErrorBox, OkBox, Pager, input, label, when } from './financeUi';
@@ -10,11 +11,12 @@ const STATUS_LABEL = { new: 'New', contacted: 'Contacted', joined: 'Joined', rej
 const Leads = () => {
   const [opts, setOpts] = useState(null);
   const [summary, setSummary] = useState(null);
-  const [filters, setFilters] = useState({ kind: '', status: '', search: '', equipment: '', supplies_operators: '', primary_role: '', license_status: '' });
-  const [page, setPage] = useState(0);
+  const [filters, setFilters] = useQueryFilters({ kind: '', status: '', search: '', equipment: '', supplies_operators: '', primary_role: '', license_status: '' });
+  const [page, setPage] = useQueryState('page', 0);
   const [rows, setRows] = useState([]);
   const [total, setTotal] = useState(0);
-  const [open, setOpen] = useState(null);
+  const [openId, setOpenId] = useQueryState('lead', null, { push: true });
+  const [saved, setOpenLead] = useState(null); // the lead as returned by the last save
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
   const [ok, setOk] = useState('');
@@ -59,13 +61,20 @@ const Leads = () => {
   const update = async (lead, patch) => {
     try {
       const res = await apiRequest('/admin/leads/update', { method: 'POST', body: { id: lead.id, ...patch } });
-      setOpen(res.data);
+      setOpenLead(res.data);
       setOk('Saved.');
       load();
     } catch (e) {
       setError(e.message);
     }
   };
+
+  const open = openId === null ? null : (saved && String(saved.id) === openId ? saved : rows.find((r) => String(r.id) === openId) || null);
+  const setOpen = (lead) => {
+    setOpenLead(null);
+    setOpenId(lead ? String(lead.id) : null);
+  };
+  useEffect(() => { setNote(open ? open.note || '' : ''); }, [open && open.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const detailRows = (l) => {
     const a = l.answers || {};
@@ -188,7 +197,7 @@ const Leads = () => {
           headers={['Date', 'Type', 'Name', 'Mobile', 'Place', 'Details', 'Status']}
           empty="No requests match."
           minWidth={900}
-          onRow={(i) => { setOpen(rows[i]); setNote(rows[i].note || ''); setOk(''); }}
+          onRow={(i) => { setOpen(rows[i]); setOk(''); }}
           rows={rows.map((l) => [
             when(l.created_at), l.kind === 'owner' ? 'Owner' : 'Operator', l.full_name,
             <a key="m" href={`tel:+91${l.mobile_number}`} onClick={(e) => e.stopPropagation()} style={{ color: '#f59e0b' }}>{l.mobile_number}</a>,

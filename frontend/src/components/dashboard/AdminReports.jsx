@@ -1,3 +1,4 @@
+import { useQueryState } from '../../utils/router';
 import React, { useCallback, useEffect, useState } from 'react';
 import { apiRequest } from '../../utils/api';
 import { PageHeader, Section, Stats, Table, ErrorBox, inr } from './financeUi';
@@ -6,7 +7,7 @@ const monthName = (k) => new Date(`${k}-01T00:00:00`).toLocaleDateString('en-IN'
 
 /** Admin > Reports: month-by-month business numbers */
 export const AdminReports = () => {
-  const [months, setMonths] = useState(6);
+  const [months, setMonths] = useQueryState('months', 6);
   const [r, setR] = useState(null);
   const [error, setError] = useState('');
 

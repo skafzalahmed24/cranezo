@@ -1,3 +1,4 @@
+import { useQueryState } from '../../utils/router';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   Users,
@@ -221,21 +222,11 @@ export const DirectoryList = ({ kind, onSelect }) => {
   const [rows, setRows] = useState([]);
   const [pagination, setPagination] = useState({ min: 0, max: PAGE_SIZE, total: 0, has_more: false });
   const [summary, setSummary] = useState(null);
-  const [search, setSearch] = useState('');
-  const [status, setStatus] = useState('');
-  const [page, setPage] = useState(1);
+  const [search, setSearch] = useQueryState('q', '');
+  const [status, setStatus] = useQueryState('status', '');
+  const [page, setPage] = useQueryState('page', 1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-
-  // Switching between Users / Owners / Operators / Cranes resets the table
-  useEffect(() => {
-    setRows([]);
-    setSummary(null);
-    setSearch('');
-    setStatus('');
-    setPage(1);
-    setError('');
-  }, [kind]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -353,7 +344,7 @@ export const DirectoryList = ({ kind, onSelect }) => {
 
       <div className="cranezo-card" style={{ padding: '8px 16px 16px 16px', width: '100%', boxSizing: 'border-box' }}>
         <div className="cranezo-table-container">
-          <table className="cranezo-table" style={{ width: '100%' }}>
+          <table className="cranezo-table cranezo-table-pinned" style={{ width: '100%' }}>
             <thead>
               <tr>
                 <th style={{ width: '45px' }}>#</th>

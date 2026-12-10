@@ -1,12 +1,20 @@
 // What the public website says about Cranezo. Change the contact details and the store link here.
 
 // Public website live switch: true opens Home, About and Contact at /.
-// /join remains accessible directly for owner and operator onboarding.
 export const SITE_LIVE = true;
 
 // Countdown target retained for pre-launch references
 export const LAUNCH_AT = '2027-01-17T19:00:00+05:30';
 export const LEGAL_LIVE = true;
+
+// Registration switch: true shows the "register" buttons and the owner / operator form at /join.
+export const REGISTRATION_OPEN = true;
+
+// App switch: false shows "Coming soon" in place of the Google Play buttons. Set to true once the app is live.
+export const APP_LIVE = false;
+
+// Owner portal switch: false hides its links on the public website (the /owner address still works)
+export const OWNER_PORTAL_LINKS = false;
 
 // Real customer reviews only: { name: 'Ravi K.', place: 'Kakinada', text: '...', date: '2027-02-01' }.
 // While this list is empty the website shows a calm empty state, never made-up quotes.
@@ -20,7 +28,7 @@ export const SITE = {
   email: 'support@cranezo.com',
   // Call and WhatsApp (10 digits, no +91)
   phone: '9705799889',
-  address: 'Aadya Construction Equip Logistics, 1-25/9, GFCL Road, Valasapakala Junction, Kakinada, Andhra Pradesh 533005',
+  address: '', // no address is shown on the website
 };
 
 export const CRANE_TYPES = [

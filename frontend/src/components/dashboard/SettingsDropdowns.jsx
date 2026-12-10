@@ -1,3 +1,4 @@
+import { useQueryState } from '../../utils/router';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Plus, Pencil, Check, X } from 'lucide-react';
 import { apiRequest, fileUrl } from '../../utils/api';
@@ -13,7 +14,10 @@ import ImageUpload from './ImageUpload';
  */
 export const SettingsDropdowns = () => {
   const [types, setTypes] = useState([]);
-  const [activeType, setActiveType] = useState(null);
+  const [typeParam, setTypeParam] = useQueryState('list', null);
+  // the first list is shown until another one is chosen; the choice is kept in the address
+  const activeType = typeParam !== null ? Number(typeParam) : (types[0] ? types[0].type : null);
+  const setActiveType = (type) => setTypeParam(String(type));
   const [items, setItems] = useState([]);
   const [newItem, setNewItem] = useState({ name: '', image: '' });
   const [editingId, setEditingId] = useState(null);
@@ -25,7 +29,6 @@ export const SettingsDropdowns = () => {
     try {
       const res = await apiRequest('/admin/settings/dropdown-types', { method: 'POST' });
       setTypes(res.data);
-      setActiveType((current) => current ?? (res.data[0] ? res.data[0].type : null));
     } catch (err) {
       setError(err.message);
     }

@@ -1,3 +1,5 @@
+import { SegTabs } from './Menu';
+import { useQueryState, useTab } from '../../utils/router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Search, X, Send, UserCheck, MapPin, Plus, Pencil, Check } from 'lucide-react';
 import { apiRequest, fileUrl } from '../../utils/api';
@@ -300,13 +302,13 @@ const TicketsTab = ({ onChanged }) => {
   const [summary, setSummary] = useState(null);
   const [rows, setRows] = useState([]);
   const [total, setTotal] = useState(0);
-  const [page, setPage] = useState(1);
-  const [status, setStatus] = useState('open');
-  const [category, setCategory] = useState('');
-  const [priority, setPriority] = useState('');
-  const [role, setRole] = useState('');
-  const [search, setSearch] = useState('');
-  const [openId, setOpenId] = useState(null);
+  const [page, setPage] = useQueryState('page', 1);
+  const [status, setStatus] = useQueryState('status', 'open');
+  const [category, setCategory] = useQueryState('category', '');
+  const [priority, setPriority] = useQueryState('priority', '');
+  const [role, setRole] = useQueryState('role', '');
+  const [search, setSearch] = useQueryState('q', '');
+  const [openId, setOpenId] = useQueryState('ticket', null, { push: true });
   const [error, setError] = useState('');
 
   const load = useCallback(async () => {
@@ -479,8 +481,8 @@ const emptyFaq = { category_id: '', question: '', answer: '', audience: 'all', i
 const FaqsTab = () => {
   const [categories, setCategories] = useState([]);
   const [faqs, setFaqs] = useState([]);
-  const [categoryId, setCategoryId] = useState('');
-  const [search, setSearch] = useState('');
+  const [categoryId, setCategoryId] = useQueryState('category', '');
+  const [search, setSearch] = useQueryState('q', '');
   const [editing, setEditing] = useState(null); // null | { id?, ...fields }
   const [newCategory, setNewCategory] = useState({ code: '', name: '' });
   const [error, setError] = useState('');
@@ -692,7 +694,7 @@ const SettingsTab = () => {
 // ------------------------------------------------------------------ screen
 
 export const SupportCenter = ({ onChanged = () => {} }) => {
-  const [tab, setTab] = useState('tickets');
+  const [tab, setTab] = useTab('tickets');
   const tabs = [
     ['tickets', 'Requests'],
     ['faqs', 'FAQs'],
@@ -707,13 +709,7 @@ export const SupportCenter = ({ onChanged = () => {} }) => {
           <p className="cranezo-greeting-subtitle">Answer requests from customers, operators and owners, and manage Help &amp; Support content.</p>
         </div>
       </div>
-      <div style={{ display: 'flex', gap: '10px', marginBottom: '16px' }}>
-        {tabs.map(([id, text]) => (
-          <button key={id} type="button" className={tab === id ? 'cranezo-btn-primary-amber' : 'cranezo-btn-secondary'} onClick={() => setTab(id)}>
-            {text}
-          </button>
-        ))}
-      </div>
+      <SegTabs tabs={tabs} active={tab} onChange={setTab} />
       {tab === 'tickets' && <TicketsTab onChanged={onChanged} />}
       {tab === 'faqs' && <FaqsTab />}
       {tab === 'settings' && <SettingsTab />}

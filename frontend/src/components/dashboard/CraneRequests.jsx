@@ -1,3 +1,4 @@
+import { useQueryState } from '../../utils/router';
 import React, { useCallback, useEffect, useState } from 'react';
 import { apiRequest } from '../../utils/api';
 import { PageHeader, Section, Stats, Table, Badge, ErrorBox, Pager, input, muted, inr, when } from './financeUi';
@@ -19,8 +20,8 @@ export const CraneRequests = () => {
   const [summary, setSummary] = useState(null);
   const [rows, setRows] = useState([]);
   const [total, setTotal] = useState(0);
-  const [page, setPage] = useState(0);
-  const [status, setStatus] = useState('needs_action');
+  const [page, setPage] = useQueryState('page', 0);
+  const [status, setStatus] = useQueryState('status', 'needs_action');
   const [notes, setNotes] = useState({});
   const [error, setError] = useState('');
 

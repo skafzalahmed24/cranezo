@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { API_BASE } from '../utils/api';
-import { SITE } from './siteConfig';
+import { SITE, REGISTRATION_OPEN } from './siteConfig';
+import { AppButton } from './AppButton';
 import heroSunsetImg from '../assets/site/hero-sunset.jpg';
 import craneMobileImg from '../assets/site/crane-mobile.jpg';
 import craneTowerImg from '../assets/site/crane-tower.jpg';
 import faqLiftImg from '../assets/site/faq-lift.jpg';
 
-const PageTop = ({ eyebrow, title, text, crumb, onNavigate }) => (
+export const PageTop = ({ eyebrow, title, text, crumb, onNavigate }) => (
   <section className="cz-inner-hero">
     <div className="cz-inner-hero-bg" aria-hidden="true">
       <img src={heroSunsetImg} alt="" />
@@ -25,6 +26,25 @@ const PageTop = ({ eyebrow, title, text, crumb, onNavigate }) => (
       {text && <p className="cz-hero-sub">{text}</p>}
     </div>
   </section>
+);
+
+// ---------------------------------------------------------------------------- Get the app
+/** Shown at /join while registration is closed: only the app download */
+export const GetAppPage = ({ onNavigate }) => (
+  <>
+    <PageTop
+      eyebrow="Get the App"
+      title="Everything is in the Cranezo app"
+      text="Download Cranezo to book cranes, receive jobs and track your work."
+      crumb="Get the app"
+      onNavigate={onNavigate}
+    />
+    <section className="cz-section">
+      <div className="cz-container cz-center">
+        <AppButton>Get on Google Play</AppButton>
+      </div>
+    </section>
+  </>
 );
 
 // ---------------------------------------------------------------------------- About
@@ -100,15 +120,15 @@ export const AboutPage = ({ onNavigate }) => (
               'fa-solid fa-truck-pickup',
               'Crane Owners',
               'Fleet owners receive nearby customer requests directly, set their own rates, assign operators, and track earnings cleanly.',
-              'Register your fleet',
-              () => onNavigate('/join'),
+              REGISTRATION_OPEN ? 'Register your fleet' : 'Download the app',
+              () => (REGISTRATION_OPEN ? onNavigate('/join') : window.open(SITE.playStoreUrl, '_blank', 'noopener')),
             ],
             [
               'fa-solid fa-id-card-clip',
               'Certified Operators',
               'Operators receive job alerts, navigate directly to site pins, follow multilingual safety checks, and view transparent payouts.',
-              'Apply as operator',
-              () => onNavigate('/join'),
+              REGISTRATION_OPEN ? 'Apply as operator' : 'Download the app',
+              () => (REGISTRATION_OPEN ? onNavigate('/join') : window.open(SITE.playStoreUrl, '_blank', 'noopener')),
             ],
           ].map(([icon, title, text, cta, action]) => (
             <article key={title} className="cz-card cz-eco-card">
@@ -176,9 +196,7 @@ export const AboutPage = ({ onNavigate }) => (
           <p>Download the Cranezo app or write to our team for fleet onboarding.</p>
         </div>
         <div className="cz-actions">
-          <a className="cz-btn cz-btn-primary" href={SITE.playStoreUrl} target="_blank" rel="noopener noreferrer">
-            <i className="fa-brands fa-google-play" aria-hidden="true" /> Get the App
-          </a>
+          <AppButton>Get the App</AppButton>
           <a className="cz-btn cz-btn-outline-light" href="/contact" onClick={(e) => { e.preventDefault(); onNavigate('/contact'); }}>
             Contact Us <i className="fa-solid fa-arrow-right" aria-hidden="true" />
           </a>
@@ -274,11 +292,13 @@ export const ContactPage = ({ onNavigate }) => {
               <div>
                 <h3>Already booked in the app?</h3>
                 <p>Open <b>Help &amp; Support</b> inside the Cranezo mobile app to link your booking ID—it reaches our dispatch team fastest.</p>
+                {REGISTRATION_OPEN && (
                 <div className="cz-contact-links">
                   <button type="button" className="cz-link cz-link-btn" onClick={() => onNavigate('/join')}>
                     Register Fleet / Operator <i className="fa-solid fa-arrow-right" aria-hidden="true" />
                   </button>
                 </div>
+                )}
               </div>
             </div>
           </div>

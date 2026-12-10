@@ -1,3 +1,4 @@
+import { useQueryState } from '../../utils/router';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   ArrowLeft, Ban, RotateCcw, FileText, Phone, Mail, MapPin, Briefcase, Construction, Users, Calendar, Wallet, CheckCircle2, XCircle, HardHat, ClipboardList,
@@ -110,7 +111,7 @@ export const MemberDetails = ({ userId, onBack, onSelectCrane }) => {
   const [member, setMember] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
-  const [tab, setTab] = useState('overview');
+  const [tab, setTab] = useQueryState('tab', 'overview');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -126,7 +127,6 @@ export const MemberDetails = ({ userId, onBack, onSelectCrane }) => {
   }, [userId]);
 
   useEffect(() => {
-    setTab('overview');
     load();
   }, [load]);
 

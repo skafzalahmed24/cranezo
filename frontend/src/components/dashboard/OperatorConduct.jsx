@@ -1,3 +1,4 @@
+import { useQueryState } from '../../utils/router';
 import React, { useCallback, useEffect, useState } from 'react';
 import { apiRequest } from '../../utils/api';
 import { PageHeader, Section, Table, Badge, ErrorBox, OkBox, input, label, inr, when } from './financeUi';
@@ -8,6 +9,7 @@ const OperatorConduct = () => {
   const [rules, setRules] = useState(null);
   const [lookup, setLookup] = useState('');
   const [detail, setDetail] = useState(null);
+  const [operator, setOperator] = useQueryState('operator', null);
   const [card, setCard] = useState({ kind: 'yellow', reason: '', penalty_amount: '' });
   const [error, setError] = useState('');
   const [ok, setOk] = useState('');
@@ -42,7 +44,9 @@ const OperatorConduct = () => {
     const res = await apiRequest('/admin/conduct/operator', { method: 'POST', body: { operator_id: id } });
     setDetail(res.data);
     setLookup(res.data.operator.member_id || id);
+    setOperator(res.data.operator.member_id || String(id));
   });
+  useEffect(() => { if (operator) open(operator); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const give = () => run(async () => {
     const res = await apiRequest('/admin/conduct/card', { method: 'POST', body: { operator_id: detail.operator.id, ...card, penalty_amount: card.penalty_amount === '' ? 0 : Number(card.penalty_amount) } });

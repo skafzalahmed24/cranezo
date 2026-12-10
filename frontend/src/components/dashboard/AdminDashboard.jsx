@@ -1,3 +1,5 @@
+import { QuickActions } from './Menu';
+import { PAGES, QUICK_ACTIONS, viewPath } from './navConfig';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Users, Briefcase, HardHat, Construction, Calendar, Wallet, Percent, Search, CalendarDays, ChevronRight, FileCheck2 } from 'lucide-react';
 import { apiRequest } from '../../utils/api';
@@ -111,7 +113,11 @@ const Donut = ({ items }) => {
 };
 
 /** Admin > Dashboard: live numbers from the database */
-export const AdminDashboard = ({ onNavigate }) => {
+export const AdminDashboard = ({ onNavigate, badges = {} }) => {
+  const actions = QUICK_ACTIONS.filter(([id]) => badges[id]).map(([id, label, hint]) => {
+    const page = PAGES.find((p) => p.id === id);
+    return { id, label, hint, icon: page.icon, color: page.group.color, badge: badges[id], href: viewPath(id), onGo: () => onNavigate(id) };
+  });
   const [d, setD] = useState(null);
   const [error, setError] = useState('');
 
@@ -162,12 +168,7 @@ export const AdminDashboard = ({ onNavigate }) => {
       </div>
 
       <ErrorBox message={error} />
-      {d && d.alerts > 0 && (
-        <div className="cranezo-card" style={{ marginBottom: 16, borderColor: '#f59e0b', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }} onClick={() => onNavigate('notifications')}>
-          <span style={{ color: 'var(--dash-text-title)', fontWeight: 600 }}>{d.alerts} item(s) need your attention</span>
-          <span style={{ color: '#f59e0b', fontWeight: 600 }}>Open alerts →</span>
-        </div>
-      )}
+      {actions.length > 0 && <QuickActions items={actions} />}
 
       <div className="cranezo-stats-grid-8">
         {tiles.map((t) => {

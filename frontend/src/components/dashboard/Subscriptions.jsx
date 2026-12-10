@@ -1,3 +1,4 @@
+import { useQueryState } from '../../utils/router';
 import React, { useCallback, useEffect, useState } from 'react';
 import { apiRequest } from '../../utils/api';
 import { PageHeader, Section, Stats, Table, Badge, ErrorBox, OkBox, Pager, input, label, muted, day } from './financeUi';
@@ -29,9 +30,9 @@ export const Subscriptions = () => {
   const [rows, setRows] = useState([]);
   const [summary, setSummary] = useState({});
   const [total, setTotal] = useState(0);
-  const [page, setPage] = useState(0);
-  const [filter, setFilter] = useState('');
-  const [search, setSearch] = useState('');
+  const [page, setPage] = useQueryState('page', 0);
+  const [filter, setFilter] = useQueryState('state', '');
+  const [search, setSearch] = useQueryState('q', '');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [saving, setSaving] = useState(false);

@@ -1,3 +1,4 @@
+import { useQueryState } from '../../utils/router';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Send } from 'lucide-react';
 import { apiRequest } from '../../utils/api';
@@ -43,7 +44,7 @@ export const Announcements = () => {
   const [form, setForm] = useState({ title: '', body: '', audience: 'all' });
   const [items, setItems] = useState([]);
   const [total, setTotal] = useState(0);
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useQueryState('page', 1);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [sending, setSending] = useState(false);

@@ -1,3 +1,5 @@
+import { SegTabs } from './Menu';
+import { useQueryState, useTab } from '../../utils/router';
 import React, { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { apiRequest } from '../../utils/api';
@@ -12,10 +14,13 @@ const netColor = (n) => (n > 0 ? '#3b82f6' : n < 0 ? '#f59e0b' : 'var(--dash-tex
  * Online jobs: the platform holds the money, so the platform pays the owner the rest.
  */
 export const Settlements = () => {
-  const [tab, setTab] = useState('due'); // due | history
+  const [tab, setTab] = useTab('due'); // due | history
   const [balances, setBalances] = useState(null);
-  const [search, setSearch] = useState('');
-  const [owner, setOwner] = useState(null); // selected owner row
+  const [search, setSearch] = useQueryState('q', '');
+  const [ownerId, setOwnerId] = useQueryState('owner', null, { push: true });
+  // the open owner, found again in the list after a reload
+  const owner = ownerId === null || !balances ? null : balances.items.find((r) => String(r.owner.id) === ownerId) || null;
+  const setOwner = (row) => setOwnerId(row ? String(row.owner.id) : null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
@@ -30,8 +35,8 @@ export const Settlements = () => {
   }, [search]);
 
   useEffect(() => {
-    if (tab === 'due' && !owner) loadBalances();
-  }, [tab, owner, loadBalances]);
+    if (tab === 'due') loadBalances();
+  }, [tab, ownerId, loadBalances]);
 
   if (owner) {
     return (
@@ -56,10 +61,7 @@ export const Settlements = () => {
       <ErrorBox message={error} />
       <OkBox message={notice} />
 
-      <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
-        <button type="button" className={tab === 'due' ? 'cranezo-btn-primary-amber' : 'cranezo-btn-secondary'} onClick={() => setTab('due')}>Due now</button>
-        <button type="button" className={tab === 'history' ? 'cranezo-btn-primary-amber' : 'cranezo-btn-secondary'} onClick={() => setTab('history')}>History</button>
-      </div>
+      <SegTabs tabs={[['due', 'Due now'], ['history', 'History']]} active={tab} onChange={setTab} />
 
       {tab === 'history' ? (
         <History />
@@ -224,8 +226,8 @@ const OwnerSettlement = ({ owner, methods, onBack, onDone }) => {
 const History = () => {
   const [rows, setRows] = useState([]);
   const [total, setTotal] = useState(0);
-  const [page, setPage] = useState(0);
-  const [kind, setKind] = useState('platform_owner');
+  const [page, setPage] = useQueryState('page', 0);
+  const [kind, setKind] = useQueryState('kind', 'platform_owner');
   const [error, setError] = useState('');
 
   useEffect(() => {

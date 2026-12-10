@@ -1,3 +1,5 @@
+import { PAGES, listOf } from './navConfig';
+import { Count } from './Menu';
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { apiRequest } from '../../utils/api';
@@ -21,7 +23,23 @@ export const Header = ({
   theme,
   onToggleTheme,
   onToggleMobileSidebar,
+  pages = [],
+  waiting = 0,
 }) => {
+  const [query, setQuery] = useState('');
+  const [pick, setPick] = useState(0);
+  const found = query.trim() ? pages.filter((p) => `${p.label} ${p.hint} ${p.group.label}`.toLowerCase().includes(query.trim().toLowerCase())) : [];
+  const jump = (page) => {
+    setQuery('');
+    setPick(0);
+    onNavigate(page.id);
+  };
+  const onJumpKey = (e) => {
+    if (e.key === 'Escape') setQuery('');
+    if (e.key === 'ArrowDown') { e.preventDefault(); setPick((n) => Math.min(n + 1, found.length - 1)); }
+    if (e.key === 'ArrowUp') { e.preventDefault(); setPick((n) => Math.max(n - 1, 0)); }
+    if (e.key === 'Enter' && found[pick]) jump(found[pick]);
+  };
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [pw, setPw] = useState(null); // null = closed, otherwise the form
   const savePassword = async () => {
@@ -35,53 +53,9 @@ export const Header = ({
     }
   };
 
-  const getTitle = () => {
-    switch (activeView) {
-      case 'dashboard':
-        return 'Dashboard';
-      case 'users':
-        return 'Users';
-      case 'user-details':
-        return 'User Details';
-      case 'owners':
-        return 'Owners Management';
-      case 'operators':
-        return 'Operators Management';
-      case 'crane-approvals':
-        return 'Crane Approvals';
-      case 'cranes':
-        return 'Crane Fleet';
-      case 'bookings':
-        return 'Bookings';
-      case 'payments':
-        return 'Payments';
-      case 'reviews':
-        return 'Customer Reviews';
-      case 'reports':
-        return 'Reports & Analytics';
-      case 'notifications':
-        return 'System Notifications';
-      case 'legal':
-        return 'Legal Pages';
-      case 'banners':
-        return 'Banners';
-      case 'support':
-        return 'Support';
-      case 'announcements':
-        return 'Announcements';
-      case 'settings':
-        return 'System Settings';
-      default:
-        return 'Dashboard';
-    }
-  };
-
-  const getSearchPlaceholder = () => {
-    if (activeView === 'users' || activeView === 'user-details') {
-      return 'Search units, bookings, operators...';
-    }
-    return 'Search here...';
-  };
+  const page = PAGES.find((p) => p.id === listOf(activeView));
+  const isDetail = listOf(activeView) !== activeView;
+  const title = page ? `${page.label}${isDetail ? ' · Details' : ''}` : 'Dashboard';
 
   return (
     <header className="cranezo-top-header">
@@ -94,17 +68,37 @@ export const Header = ({
         >
           <Menu size={20} />
         </button>
-        <h1 className="cranezo-header-title">{getTitle()}</h1>
+        <div>
+          {page && <span className="cz-crumb">{page.group.label}</span>}
+          <h1 className="cranezo-header-title">{title}</h1>
+        </div>
       </div>
 
       <div className="cranezo-header-right">
-        <div className="cranezo-header-search">
+        <div className="cranezo-header-search cz-jump">
           <Search size={16} className="cranezo-header-search-icon" />
           <input
             type="text"
             className="cranezo-header-search-input"
-            placeholder={getSearchPlaceholder()}
+            placeholder="Go to page..."
+            aria-label="Go to page"
+            value={query}
+            onChange={(e) => { setQuery(e.target.value); setPick(0); }}
+            onKeyDown={onJumpKey}
+            onBlur={() => setQuery('')}
           />
+          {query.trim() && (
+            <div className="cz-jump-list">
+              {found.length === 0 && <p>No page called "{query.trim()}".</p>}
+              {found.map((p, i) => (
+                <button key={p.id} type="button" className={i === pick ? 'on' : ''} onMouseDown={(e) => { e.preventDefault(); jump(p); }}>
+                  <p.icon size={16} />
+                  {p.label}
+                  <small>{p.group.label}</small>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Theme Toggle Button (Light / Dark Mode) */}
@@ -126,7 +120,7 @@ export const Header = ({
           onClick={() => onNavigate('notifications')}
         >
           <Bell size={18} />
-          <span className="cranezo-notification-badge" />
+          <Count badge={waiting} className="cz-bell-count" />
         </button>
 
         {/* Profile Pill & Menu */}

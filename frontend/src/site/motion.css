@@ -1,0 +1,147 @@
+/* ==========================================================================
+   Motion layer for the public website and the Join page.
+   ========================================================================== */
+
+/* the card glow that follows the cursor */
+.cz-site .cz-tier-card, .cz-site .cz-grid .cz-card { position: relative; }
+.cz-site .cz-tier-card::after, .cz-site .cz-grid .cz-card::after,
+.jn .jn-bento article::after, .jn .jn-steps li::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgba(251, 168, 36, .2), transparent 65%);
+  opacity: 0; transition: opacity .3s ease;
+}
+.cz-site .cz-tier-card:hover::after, .cz-site .cz-grid .cz-card:hover::after,
+.jn .jn-bento article:hover::after, .jn .jn-steps li:hover::after { opacity: 1; }
+.jn .jn-bento article, .jn .jn-steps li { position: relative; }
+.cz-site .cz-grid .cz-card { transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease; }
+.cz-site .cz-grid .cz-card:hover { box-shadow: var(--cz-shadow-lg); border-color: rgba(245, 158, 11, .45); }
+.cz-site .cz-grid .cz-card .cz-icon { transition: transform .35s cubic-bezier(.34, 1.56, .64, 1); }
+.cz-site .cz-grid .cz-card:hover .cz-icon { transform: scale(1.16) rotate(-8deg); }
+
+/* page change */
+.cz-site main > .cz-page { animation: czPage .55s cubic-bezier(.22, 1, .36, 1) backwards; }
+@keyframes czPage { from { opacity: 0; translate: 0 16px; } }
+
+/* back to top, with a ring that fills as the page is read */
+.cz-top-btn {
+  position: fixed; right: 20px; bottom: 20px; z-index: 65; width: 52px; height: 52px; border-radius: 50%;
+  border: 0; padding: 3px; display: grid; place-items: center;
+  background: conic-gradient(var(--cz-orange) calc(var(--p) * 1%), rgba(120, 140, 175, .3) 0);
+  box-shadow: 0 12px 28px rgba(6, 14, 29, .28);
+  opacity: 0; visibility: hidden; translate: 0 18px; transition: opacity .3s, translate .3s, visibility .3s;
+}
+.cz-top-btn.show { opacity: 1; visibility: visible; translate: 0 0; }
+.cz-top-btn span { width: 100%; height: 100%; border-radius: 50%; display: grid; place-items: center; background: var(--cz-navy); color: #fff; }
+.cz-top-btn:hover i { animation: czNudge .7s ease infinite; }
+@keyframes czNudge { 50% { translate: 0 -4px; } }
+
+/* buttons: a light sweeps across */
+.cz-site .cz-btn-primary { position: relative; overflow: hidden; }
+.cz-site .cz-btn-primary::before, .jn .jn-wa::before {
+  content: ''; position: absolute; top: 0; bottom: 0; left: -60%; width: 40%; pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .55), transparent);
+  transform: skewX(-18deg); animation: czSweep 4.2s ease-in-out infinite;
+}
+.jn .jn-wa { position: relative; overflow: hidden; }
+@keyframes czSweep { 0%, 62% { left: -60%; } 90%, 100% { left: 130%; } }
+.cz-site .cz-btn i.fa-arrow-right { transition: translate .2s ease; }
+.cz-site .cz-btn:hover i.fa-arrow-right { translate: 4px 0; }
+
+/* ------------------------------------------------------------ home hero */
+.cz-photo-hero-bg, .cz-inner-hero-bg { translate: 0 calc(var(--sy, 0) * .28px); }
+.cz-word { display: inline-block; animation: czWord .85s cubic-bezier(.22, 1, .36, 1) backwards; animation-delay: calc(var(--i) * 95ms + 80ms); }
+@keyframes czWord { from { opacity: 0; translate: 0 .65em; rotate: 6deg; filter: blur(8px); } }
+.cz-site .cz-hero-mark { position: relative; display: inline-block; }
+.cz-hero-mark .cz-hero-amber {
+  background: linear-gradient(100deg, #f59e0b, #ffe08a 30%, #f59e0b 55%, #ea7a0b);
+  background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent !important;
+  animation: czShimmer 5s linear infinite;
+}
+@keyframes czShimmer { from { background-position: 220% 0; } to { background-position: 0 0; } }
+.cz-hero-mark svg { position: absolute; left: 0; bottom: -.12em; width: 100%; height: .22em; overflow: visible; }
+.cz-hero-mark path { fill: none; stroke: #f59e0b; stroke-width: 5; stroke-linecap: round; stroke-dasharray: 320; animation: czDraw 1.1s ease .75s backwards; }
+@keyframes czDraw { from { stroke-dashoffset: 320; } }
+
+.cz-sparks { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 1; }
+.cz-sparks span {
+  position: absolute; bottom: -12px; left: var(--x); width: var(--s); height: var(--s); border-radius: 50%;
+  background: #ffc85a; box-shadow: 0 0 14px 3px rgba(255, 170, 40, .65);
+  animation: czSpark var(--d) linear infinite; animation-delay: var(--w); opacity: 0;
+}
+@keyframes czSpark { 10% { opacity: .85; } 80% { opacity: .35; } 100% { opacity: 0; translate: 40px -620px; } }
+
+@keyframes czBob { 50% { transform: translateY(-10px); } }
+
+/* moving strip of crane types */
+.cz-marquee { overflow: hidden; padding: 30px 0 0; mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
+.cz-marquee-track { display: flex; width: max-content; animation: czMarquee 32s linear infinite; }
+.cz-marquee:hover .cz-marquee-track { animation-play-state: paused; }
+.cz-marquee-track > span { display: inline-flex; align-items: center; gap: 10px; margin-right: 14px; padding: 11px 20px; border-radius: 999px; border: 1px solid var(--cz-border); background: #fff; font-weight: 700; font-size: 14px; color: var(--cz-navy); white-space: nowrap; box-shadow: 0 6px 18px rgba(15, 41, 87, .06); }
+.cz-marquee-track i { color: var(--cz-orange); }
+@keyframes czMarquee { to { transform: translateX(-50%); } }
+
+/* ------------------------------------------------------------ sections */
+.cz-stat-ic { animation: czBob 4s ease-in-out infinite; }
+.cz-stat-item:nth-child(2) .cz-stat-ic { animation-delay: .5s; }
+.cz-stat-item:nth-child(3) .cz-stat-ic { animation-delay: 1s; }
+.cz-stat-item:nth-child(4) .cz-stat-ic { animation-delay: 1.5s; }
+.cz-eyebrow-dash::before, .cz-eyebrow-dash::after { animation: czDash 2.6s ease-in-out infinite; }
+@keyframes czDash { 50% { width: 38px; } }
+.cz-tl-item.now .cz-tl-num { animation: czRing 1.6s ease-out infinite; }
+@keyframes czRing { 0% { box-shadow: 0 0 0 0 rgba(234, 122, 11, .55); } 100% { box-shadow: 0 0 0 16px rgba(234, 122, 11, 0); } }
+.cz-tl-detail { animation: czPage .5s ease backwards; }
+
+@property --cz-spin { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
+.cz-site .cz-tier-card.popular {
+  border: 2px solid transparent;
+  background: linear-gradient(#fff, #fff) padding-box, conic-gradient(from var(--cz-spin), #fde3a7, #ea7a0b, #1f6fd1, #fbbf24, #fde3a7) border-box;
+  animation: czSpin 5s linear infinite;
+}
+@keyframes czSpin { to { --cz-spin: 360deg; } }
+.cz-tier-badge { animation: czBob 3s ease-in-out infinite; }
+
+.cz-app-phone-col { position: relative; isolation: isolate; }
+.cz-app-phone-col::before, .cz-app-phone-col::after {
+  content: ''; position: absolute; z-index: -1; left: 50%; top: 50%; width: 270px; height: 270px; margin: -135px 0 0 -135px;
+  border-radius: 50%; border: 2px solid rgba(251, 191, 36, .5); animation: czRadar 3.6s ease-out infinite;
+}
+.cz-app-phone-col::after { animation-delay: 1.8s; }
+@keyframes czRadar { from { scale: .6; opacity: .9; } to { scale: 1.8; opacity: 0; } }
+.cz-app-feat-pill { transition: transform .22s ease, background .22s ease; }
+.cz-app-feat-pill:hover { transform: translateX(-8px); background: rgba(255, 255, 255, .1); }
+
+.cz-about-media img, .cz-faq-media img { transition: transform 1.2s cubic-bezier(.22, 1, .36, 1); }
+.cz-about-media:hover img, .cz-faq-media:hover img { transform: scale(1.08); }
+.cz-about-float-badge, .cz-faq-media-badge { animation: czBob 4.5s ease-in-out infinite; }
+
+.cz-cta-band-bg img { animation: czKenBurns 18s ease-in-out infinite; }
+.cz-inner-hero-bg img { animation: czKenBurns 20s ease-in-out infinite; }
+.cz-inner-hero-in > * { animation: czFlowUp .8s cubic-bezier(.22, 1, .36, 1) backwards; }
+.cz-inner-hero-in > :nth-child(2) { animation-delay: .1s; }
+.cz-inner-hero-in > :nth-child(3) { animation-delay: .2s; }
+.cz-inner-hero-in > :nth-child(4) { animation-delay: .32s; }
+@keyframes czFlowUp { from { opacity: 0; translate: 0 28px; filter: blur(6px); } }
+
+.cz-footer-watermark { background: linear-gradient(100deg, rgba(255,255,255,.05) 35%, rgba(251,191,36,.28) 50%, rgba(255,255,255,.05) 65%); background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent !important; animation: czShimmer 8s linear infinite; }
+.cz-foot-social > * { transition: translate .2s ease; }
+.cz-foot-social > *:hover { translate: 0 -5px; }
+.cz-foot-logo { display: inline-block; background: #fff; border-radius: 14px; padding: 10px 14px; }
+.cz-foot-logo img { display: block; width: 180px; height: auto; }
+
+/* ------------------------------------------------------------ join page */
+.jn .jn-hero h1 { animation: czFlowUp .9s cubic-bezier(.22, 1, .36, 1) backwards; }
+.jn .jn-hero h1 em { background-image: linear-gradient(100deg, #F5A100, #EE6A0C 30%, #E5461F 50%, #EE6A0C 70%, #F5A100); background-size: 220% 100%; animation: czShimmer 5s linear infinite; }
+.jn .jn-lead { animation: czFlowUp .9s ease .15s backwards; }
+.jn .jn-choose button { animation: czFlowUp .8s cubic-bezier(.22, 1, .36, 1) .3s backwards; }
+.jn .jn-choose button + button { animation-delay: .45s; }
+.jn .jn-cic { animation: czBob 3.4s ease-in-out infinite; }
+.jn .jn-down svg { animation: czNudge 1.2s ease infinite reverse; }
+.jn .jn-ic { transition: scale .35s cubic-bezier(.34, 1.56, .64, 1), rotate .35s ease !important; }
+.jn .jn-bento article:hover .jn-ic { scale: 1.15; rotate: -8deg; }
+.jn .jn-num { animation: czRing 2.2s ease-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cz-site *, .cz-site *::before, .cz-site *::after, .jn *, .jn *::before, .jn *::after { animation: none !important; }
+  .cz-photo-hero-bg, .cz-inner-hero-bg { translate: none; }
+  .cz-sparks { display: none; }
+}

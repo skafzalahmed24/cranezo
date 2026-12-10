@@ -1,3 +1,4 @@
+import { useQueryState } from '../../utils/router';
 import React, { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { apiRequest } from '../../utils/api';
@@ -14,10 +15,10 @@ const FILTERS = [
 export const AdminBookings = () => {
   const [rows, setRows] = useState([]);
   const [total, setTotal] = useState(0);
-  const [page, setPage] = useState(0);
-  const [status, setStatus] = useState('');
-  const [search, setSearch] = useState('');
-  const [openId, setOpenId] = useState(null);
+  const [page, setPage] = useQueryState('page', 0);
+  const [status, setStatus] = useQueryState('status', '');
+  const [search, setSearch] = useQueryState('q', '');
+  const [openId, setOpenId] = useQueryState('booking', null, { push: true });
   const [error, setError] = useState('');
 
   const load = useCallback(async () => {

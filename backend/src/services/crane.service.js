@@ -4,6 +4,7 @@ const {
 } = require('../models');
 const { DROPDOWN_TYPES } = require('../constants/dropdownTypes');
 const { BOOKING_CONFIG } = require('../constants/booking');
+const hourPricing = require('./hourPricing');
 const { generateUniqueMemberId } = require('../utils/memberIdGenerator');
 const {
   CRANE_APPROVAL_STATUS,
@@ -77,6 +78,8 @@ const formatCrane = (crane) => {
     longitude: c.longitude !== null && c.longitude !== undefined ? Number(c.longitude) : null,
     hourly_rate: Number(c.hourlyRate),
     minimum_hours: c.minimumHours,
+    hour_discounts: c.hourDiscounts || [],
+    hour_prices: hourPricing.priceTable(c.hourlyRate, c.hourDiscounts, c.minimumHours),
     availability_status: c.availabilityStatus,
     availability_label: c.availabilityStatus === 0 ? 'Available' : 'Not Available',
     approval_status: c.approvalStatus,
@@ -227,6 +230,17 @@ async function assertMinimumRate(craneType, capacity, rate) {
   if (row && Number(rate) < Number(row.minHourlyRate)) {
     throw new ServiceError(`The hourly rate cannot be less than ₹${Number(row.minHourlyRate)} (Cranezo minimum for this crane).`);
   }
+}
+
+/** The owner's longer-booking discounts, checked against the rate, minimum hours and the Cranezo minimum */
+async function checkedDiscounts(input, { craneType, capacity, hourlyRate, minimumHours }) {
+  const { PriceMinimum } = require('../models');
+  const row = await PriceMinimum.findOne({ where: { craneType, capacity } });
+  return hourPricing.cleanDiscounts(
+    input,
+    { hourlyRate, minimumHours, minHourlyRate: row ? Number(row.minHourlyRate) : 0 },
+    (message) => new ServiceError(message)
+  );
 }
 
 /** "50 Ton Mobile Crane" (or the crane code when the details are missing) */
@@ -450,6 +464,8 @@ class CraneService {
       throw new ServiceError(`minimum_hours must be between 1 and ${BOOKING_CONFIG.MAX_HOURS}.`);
     }
 
+    const hourDiscounts = await checkedDiscounts(body.hour_discounts, { craneType, capacity, hourlyRate, minimumHours });
+
     const availability = body.availability_status === undefined ? 0 : toInt(body.availability_status);
     if (![0, 1].includes(availability)) throw new ServiceError('availability_status must be 0 (available) or 1 (not available).');
 
@@ -477,6 +493,7 @@ class CraneService {
             description: body.description ? String(body.description).trim() : null,
             hourlyRate,
             minimumHours,
+            hourDiscounts,
             operatorId: body.operator_id || null,
             availabilityStatus: availability
           }, { transaction });
@@ -589,6 +606,18 @@ class CraneService {
       }
       updates.minimumHours = hrs;
     }
+    // a new rate or minimum can make old discounts invalid, so they are checked again whenever any of these change
+    if (body.hour_discounts !== undefined || body.hourly_rate !== undefined || body.minimum_hours !== undefined
+      || updates.craneType !== undefined || updates.capacity !== undefined) {
+      const pick = (key) => (updates[key] !== undefined ? updates[key] : crane[key]);
+      const discounts = await checkedDiscounts(body.hour_discounts !== undefined ? body.hour_discounts : crane.hourDiscounts, {
+        craneType: pick('craneType'),
+        capacity: pick('capacity'),
+        hourlyRate: Number(pick('hourlyRate')),
+        minimumHours: pick('minimumHours')
+      });
+      if (body.hour_discounts !== undefined) updates.hourDiscounts = discounts;
+    }
     if (body.operator_id !== undefined) {
       await assertOperator(body.operator_id, ownerId);
       updates.operatorId = body.operator_id || null;
@@ -605,7 +634,9 @@ class CraneService {
     // Fixing a rejected crane, or changing ANYTHING on an approved one (details, rate, photos, documents), goes back to
     // the admin for review. Only the day-to-day switches (availability, assigned operator) do not.
     const operational = ['availabilityStatus', 'operatorId'];
-    const changed = Object.keys(updates).filter((k) => !operational.includes(k) && String(updates[k]) !== String(crane[k]));
+    // lists are compared by content (the database may return their keys in another order)
+    const text = (v) => (Array.isArray(v) ? v.map((t) => `${t.hours}:${t.type}:${Number(t.value)}`).join() : String(v));
+    const changed = Object.keys(updates).filter((k) => !operational.includes(k) && text(updates[k]) !== text(crane[k]));
     const needsReview = crane.approvalStatus === CRANE_APPROVAL_STATUS.REJECTED
       || changed.length > 0
       || photos !== null

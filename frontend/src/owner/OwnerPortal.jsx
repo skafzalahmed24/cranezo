@@ -3,18 +3,23 @@ import OwnerAuth from './OwnerAuth';
 import { OwnerCranes } from './OwnerCranes';
 import { OwnerTeam } from './OwnerTeam';
 import { call, clearSession, clearViewSession, getSession, saveViewSession, inr, when } from './ownerApi';
+import { navigateTo, usePath, useQueryState, useTab } from '../utils/router';
+import { NavLink, SegTabs, Count } from '../components/dashboard/Menu';
+import { LayoutDashboard, CalendarCheck2, Construction, HardHat, CreditCard, UserCog, LogOut, Menu, X, Sun, Moon } from 'lucide-react';
+import logoImg from '../assets/logo.png';
+import '../styles/dashboard.css';
 import './owner.css';
 
 const PERIODS = [['today', 'Today'], ['6m', '6 months'], ['1y', '1 year'], ['all', 'Overall']];
 
 // which permission opens which page (the owner has every permission)
 const PAGES = [
-  { id: 'overview', label: 'Overview', need: 'view_dashboard' },
-  { id: 'jobs', label: 'Jobs', need: 'view_dashboard' },
-  { id: 'cranes', label: 'Cranes', need: 'manage_cranes' },
-  { id: 'operators', label: 'Operators', need: 'manage_operators' },
-  { id: 'payments', label: 'Payments & report', need: 'view_payments' },
-  { id: 'team', label: 'My team', need: 'owner_only' },
+  { id: 'overview', label: 'Overview', need: 'view_dashboard', icon: LayoutDashboard, color: '#f59e0b', wide: true },
+  { id: 'jobs', label: 'Jobs', need: 'view_dashboard', icon: CalendarCheck2, color: '#a855f7' },
+  { id: 'cranes', label: 'Cranes', need: 'manage_cranes', icon: Construction, color: '#06b6d4' },
+  { id: 'operators', label: 'Operators', need: 'manage_operators', icon: HardHat, color: '#22c55e' },
+  { id: 'payments', label: 'Payments & report', need: 'view_payments', icon: CreditCard, color: '#3b82f6' },
+  { id: 'team', label: 'My team', need: 'owner_only', icon: UserCog, color: '#ec4899', wide: true },
 ];
 
 const can = (session, need) => session && (session.kind === 'owner' || session.kind === 'viewer' || (need !== 'owner_only' && (session.permissions || []).includes(need)));
@@ -57,7 +62,7 @@ function Overview() {
 }
 
 function Jobs() {
-  const [tab, setTab] = useState('all');
+  const [tab, setTab] = useTab('all');
   const [items, setItems] = useState(null);
   const [error, setError] = useState('');
   useEffect(() => {
@@ -67,11 +72,7 @@ function Jobs() {
   return (
     <>
       <h2>Jobs</h2>
-      <div className="op-tabs inline">
-        {[['all', 'All'], ['new_requests', 'New'], ['upcoming', 'Upcoming'], ['active', 'Active'], ['completed', 'Completed']].map(([id, label]) => (
-          <button key={id} type="button" className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{label}</button>
-        ))}
-      </div>
+      <SegTabs tabs={[['all', 'All'], ['new_requests', 'New'], ['upcoming', 'Upcoming'], ['active', 'Active'], ['completed', 'Completed']]} active={tab} onChange={setTab} />
       {error && <div className="op-alert bad">{error}</div>}
       {!items && !error && <p className="op-muted">Loading…</p>}
       {items && items.length === 0 && <p className="op-muted">No jobs here.</p>}
@@ -192,7 +193,7 @@ function Operators() {
 }
 
 function Payments() {
-  const [period, setPeriod] = useState('all');
+  const [period, setPeriod] = useQueryState('period', 'all');
   const [r, setR] = useState(null);
   const [error, setError] = useState('');
   useEffect(() => {
@@ -202,9 +203,7 @@ function Payments() {
   return (
     <>
       <h2>Payments &amp; report</h2>
-      <div className="op-tabs inline">
-        {PERIODS.map(([id, label]) => <button key={id} type="button" className={period === id ? 'on' : ''} onClick={() => setPeriod(id)}>{label}</button>)}
-      </div>
+      <SegTabs tabs={PERIODS} active={period} onChange={setPeriod} />
       {error && <div className="op-alert bad">{error}</div>}
       {!r && !error && <p className="op-muted">Loading…</p>}
       {r && (
@@ -259,9 +258,39 @@ const takeViewLink = () => {
   window.history.replaceState({}, '', window.location.pathname);
 };
 
+// numbers on the menu boxes: new job requests and salaries still to pay
+function useOwnerBadges(session, page) {
+  const [badges, setBadges] = useState({});
+  useEffect(() => {
+    if (!session) return undefined;
+    let alive = true;
+    const load = async () => {
+      const next = {};
+      await Promise.all([
+        can(session, 'view_dashboard') && call('/owner/jobs/list', { tab: 'new_requests', min: 0, max: 50 }).then((r) => { next.jobs = { count: (r.data || []).length }; }).catch(() => {}),
+        can(session, 'manage_operators') && call('/owner/salary/list').then((r) => { next.operators = { count: ((r.data && r.data.items) || []).filter((i) => !i.paid).length }; }).catch(() => {}),
+      ]);
+      if (alive) setBadges(next);
+    };
+    load();
+    const timer = setInterval(load, 60000);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+    };
+  }, [session, page]);
+  return badges;
+}
+
 export default function OwnerPortal({ onNavigate }) {
   const [session, setSession] = useState(() => { takeViewLink(); return getSession(); });
-  const [page, setPage] = useState(null);
+  // every page has its own address, /owner/<page>, so a reload stays on it
+  const wanted = usePath().split('/')[2] || '';
+  const pages = session ? PAGES.filter((p) => can(session, p.need)) : [];
+  const current = pages.find((p) => p.id === wanted) || pages[0];
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [theme, setTheme] = useState(() => (localStorage.getItem('cranezo_theme') === 'light' ? 'light' : 'dark'));
+  const badges = useOwnerBadges(session, current && current.id);
 
   useEffect(() => {
     document.title = 'Cranezo | Owner portal';
@@ -270,42 +299,96 @@ export default function OwnerPortal({ onNavigate }) {
     return () => window.removeEventListener('cranezo:owner-expired', expired);
   }, []);
 
-  if (!session) return <OwnerAuth onSignedIn={() => { setSession(getSession()); setPage(null); }} onHome={() => onNavigate('/')} />;
+  // an unknown or not allowed address: show the first page and correct the address
+  useEffect(() => {
+    if (current && wanted !== current.id) navigateTo(`/owner/${current.id}${wanted ? '' : window.location.search}`, { replace: true });
+  }, [current, wanted]);
 
-  const pages = PAGES.filter((p) => can(session, p.need));
-  const current = pages.find((p) => p.id === page) || pages[0];
-  const signOut = () => { clearSession(); setSession(null); };
+  if (!session) return <OwnerAuth onSignedIn={() => setSession(getSession())} onHome={() => onNavigate('/')} />;
 
+  const signOut = () => { clearSession(); setSession(null); navigateTo('/owner', { replace: true }); };
+  const toggleTheme = () => {
+    const next = theme === 'dark' ? 'light' : 'dark';
+    setTheme(next);
+    localStorage.setItem('cranezo_theme', next);
+  };
+  const go = (id) => { navigateTo(`/owner/${id}`); setMenuOpen(false); window.scrollTo(0, 0); };
+  const role = session.kind === 'staff' ? `Employee of ${session.owner_name}` : session.kind === 'viewer' ? 'Admin view (read only)' : 'Owner';
+  const items = pages.map((p) => ({ ...p, badge: badges[p.id], active: current && current.id === p.id, href: `/owner/${p.id}`, onGo: () => go(p.id) }));
+  const waiting = Object.values(badges).reduce((sum, b) => sum + b.count, 0);
+
+  // the same look as the admin panel
   return (
-    <div className="op-shell">
-      <aside className="op-side">
-        <div className="op-brand">Cranezo <small>owner portal</small></div>
-        <nav>
-          {pages.map((p) => (
-            <button key={p.id} type="button" className={current && current.id === p.id ? 'on' : ''} onClick={() => setPage(p.id)}>{p.label}</button>
-          ))}
+    <div className="cranezo-admin-layout op-in-admin" data-theme={theme}>
+      <div className={`cranezo-sidebar-overlay ${menuOpen ? 'active' : ''}`} onClick={() => setMenuOpen(false)} />
+      <aside className={`cranezo-sidebar ${menuOpen ? 'open' : ''}`}>
+        <div className="cranezo-sidebar-brand">
+          <img src={logoImg} alt="Cranezo" />
+          <button type="button" className="cranezo-mobile-close-btn" onClick={() => setMenuOpen(false)} title="Close menu"><X size={20} /></button>
+        </div>
+        <nav className="cranezo-sidebar-nav" aria-label="Main menu">
+          <div className="cranezo-nav-group">
+            <div className="cranezo-nav-section-title">OWNER PORTAL</div>
+            <ul className="cranezo-nav-list">
+              {items.map((item) => (
+                <li key={item.id}>
+                  <NavLink href={item.href} onGo={item.onGo} className={`cranezo-nav-item ${item.active ? 'active' : ''}`} aria-current={item.active ? 'page' : undefined}>
+                    <item.icon size={18} />
+                    <span>{item.label}</span>
+                    <Count badge={item.badge} />
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+          </div>
         </nav>
-        <div className="op-who">
-          <strong>{session.name}</strong>
-          <span>{session.kind === 'staff' ? `Employee of ${session.owner_name}` : session.kind === 'viewer' ? 'Admin view (read only)' : 'Owner'}</span>
-          <button type="button" className="op-link" onClick={signOut}>Sign out</button>
+        <div className="cranezo-sidebar-footer">
+          <button type="button" className="cranezo-nav-item cranezo-nav-item-logout" onClick={signOut}><LogOut size={18} /><span>Sign out</span></button>
         </div>
       </aside>
-      <main className="op-main">
-        {session.kind === 'viewer' && (
-          <div className="op-alert ok" style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
-            <span>Cranezo admin view of <strong>{session.name}</strong>. You can only look; nothing can be changed. This view ends in 2 hours.</span>
-            <button type="button" className="op-link" onClick={() => { clearViewSession(); setSession(getSession()); window.close(); }}>Close</button>
+
+      <div className="cranezo-main-wrapper">
+        <header className="cranezo-top-header">
+          <div className="cranezo-header-left">
+            <button type="button" className="cranezo-hamburger-btn" onClick={() => setMenuOpen((v) => !v)} title="Menu">
+              <Menu size={20} />
+              <Count badge={waiting} className="cz-bell-count" />
+            </button>
+            <div>
+              <span className="cz-crumb">Owner portal</span>
+              <h1 className="cranezo-header-title">{current ? current.label : 'Owner portal'}</h1>
+            </div>
           </div>
-        )}
-        {!current && <div className="op-alert bad">You do not have access to any page yet. Ask the owner to give you permissions.</div>}
-        {current && current.id === 'overview' && <Overview />}
-        {current && current.id === 'jobs' && <Jobs />}
-        {current && current.id === 'cranes' && <OwnerCranes />}
-        {current && current.id === 'operators' && <Operators />}
-        {current && current.id === 'payments' && <Payments />}
-        {current && current.id === 'team' && <OwnerTeam />}
-      </main>
+          <div className="cranezo-header-right">
+            <button type="button" className="cranezo-icon-button" onClick={toggleTheme} title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}>
+              {theme === 'dark' ? <Sun size={18} color="#f59e0b" /> : <Moon size={18} color="#3b82f6" />}
+            </button>
+            <div className="cranezo-user-pill">
+              <div className="cranezo-user-avatar">{(session.name || 'O').slice(0, 1)}</div>
+              <div className="cranezo-user-meta">
+                <span className="cranezo-user-name">{session.name}</span>
+                <span className="cranezo-user-role">{role}</span>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <main className="op-main">
+          {session.kind === 'viewer' && (
+            <div className="op-alert ok" style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+              <span>Cranezo admin view of <strong>{session.name}</strong>. You can only look; nothing can be changed. This view ends in 2 hours.</span>
+              <button type="button" className="op-link" onClick={() => { clearViewSession(); setSession(getSession()); window.close(); }}>Close</button>
+            </div>
+          )}
+          {!current && <div className="op-alert bad">You do not have access to any page yet. Ask the owner to give you permissions.</div>}
+          {current && current.id === 'overview' && <Overview />}
+          {current && current.id === 'jobs' && <Jobs />}
+          {current && current.id === 'cranes' && <OwnerCranes />}
+          {current && current.id === 'operators' && <Operators />}
+          {current && current.id === 'payments' && <Payments />}
+          {current && current.id === 'team' && <OwnerTeam />}
+        </main>
+      </div>
     </div>
   );
 }

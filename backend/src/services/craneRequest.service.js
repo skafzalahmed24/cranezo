@@ -3,7 +3,7 @@ const { Op } = require('sequelize');
 const {
   sequelize, Booking, Crane, CranePhoto, CraneRequest, StaticDropdown, User
 } = require('../models');
-const { BOOKING_STATUS, BLOCKING_STATUSES, NOTIFICATION_TYPES } = require('../constants/booking');
+const { BOOKING_STATUS, BLOCKING_STATUSES, NOTIFICATION_TYPES, BOOKING_CONFIG } = require('../constants/booking');
 const { CRANE_APPROVAL_STATUS } = require('../constants/roles');
 const { parseRange } = require('../utils/range');
 const { ServiceError } = require('./crane.service');
@@ -11,6 +11,7 @@ const { notificationService } = require('./notification.service');
 const { paymentService } = require('./payment.service');
 const { bookingService, bookingHelpers: H } = require('./booking.service');
 const billing = require('./billing');
+const hourPricing = require('./hourPricing');
 
 /**
  * Rapido-style booking.
@@ -73,6 +74,22 @@ const craneIncludes = [
   { model: CranePhoto, as: 'photos', attributes: ['id', 'photoUrl', 'sortOrder'] }
 ];
 
+/**
+ * For the lengths around the one chosen: the lowest crane hire among the nearby cranes that allow it,
+ * with the regular price of that same crane so the saving can be shown.
+ */
+function hourOptions(matches, chosen) {
+  if (!matches.length || chosen > BOOKING_CONFIG.MAX_HOURS) return [];
+  const options = [];
+  for (let hours = BOOKING_CONFIG.MIN_HOURS; hours <= BOOKING_CONFIG.MAX_HOURS; hours += 1) {
+    const prices = matches
+      .filter((m) => m.crane.minimumHours <= hours)
+      .map((m) => hourPricing.hireFor(m.crane.hourlyRate, m.crane.hourDiscounts, hours));
+    if (prices.length) options.push(prices.reduce((best, p) => (p.price < best.price ? p : best)));
+  }
+  return options;
+}
+
 class CraneRequestService {
   // ======================================================================== matching
 
@@ -123,7 +140,7 @@ class CraneRequestService {
     const ownerId = match.crane.ownerId;
     if (!settingsCache.has(ownerId)) settingsCache.set(ownerId, await billing.ownerSettings(ownerId));
     const s = settingsCache.get(ownerId);
-    const hire = r2(num(match.crane.hourlyRate) * hours);
+    const hire = hourPricing.hireFor(match.crane.hourlyRate, match.crane.hourDiscounts, hours).price;
     const distance = billing.distanceChargeFor(match.distanceKm, s.per_km_rate, rules);
     return { hire, distance, settings: s };
   }
@@ -169,6 +186,8 @@ class CraneRequestService {
     const minOffer = await this.minimumOffer(req, hires);
     return {
       found: matches.length,
+      // "2 hrs this much, 3 hrs this much with a discount": the cheapest nearby crane for each length of booking
+      hour_options: hourOptions(matches, req.hours),
       search_radius_km: rules.search_radius_km,
       hours: req.hours,
       price_range: hires.length ? { min: Math.min(...hires), max: Math.max(...hires) } : null,
@@ -633,7 +652,7 @@ class CraneRequestService {
         raised: r.raiseCount > 0,
         seconds_left: r.expiresAt ? Math.max(0, Math.round((new Date(r.expiresAt).getTime() - Date.now()) / 1000)) : null,
         cranes: matches.map((m) => {
-          const usual = r2(num(m.crane.hourlyRate) * r.durationHours);
+          const usual = hourPricing.hireFor(m.crane.hourlyRate, m.crane.hourDiscounts, r.durationHours).price;
           const distance = billing.distanceChargeFor(m.distanceKm, settings.per_km_rate, rules);
           const bill = billing.quote({ craneRental: r.offerAmount, distanceCharge: distance.amount, charges: settings.charges, gstPercent: settings.gst_percent, gatewayFeePercent: rules.gateway_fee_percent });
           return {

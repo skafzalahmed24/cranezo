@@ -1,3 +1,4 @@
+import { useQueryState } from '../../utils/router';
 import React, { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { apiRequest, fileUrl } from '../../utils/api';
@@ -18,10 +19,10 @@ export const Complaints = () => {
   const [summary, setSummary] = useState(null);
   const [rows, setRows] = useState([]);
   const [total, setTotal] = useState(0);
-  const [page, setPage] = useState(0);
-  const [status, setStatus] = useState('active');
-  const [search, setSearch] = useState('');
-  const [openId, setOpenId] = useState(null);
+  const [page, setPage] = useQueryState('page', 0);
+  const [status, setStatus] = useQueryState('status', 'active');
+  const [search, setSearch] = useQueryState('q', '');
+  const [openId, setOpenId] = useQueryState('complaint', null, { push: true });
   const [error, setError] = useState('');
 
   const load = useCallback(async () => {

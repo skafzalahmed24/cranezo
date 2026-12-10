@@ -1,4 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
+import { CraneSelect, DateSelect, SearchResult, toIso } from './Pickers';
+import { AppButton, JoinCrew } from './AppButton';
 import heroSunsetImg from '../assets/site/hero-sunset.jpg';
 import craneMobileImg from '../assets/site/crane-mobile.jpg';
 import craneTowerImg from '../assets/site/crane-tower.jpg';
@@ -7,9 +9,18 @@ import faqLiftImg from '../assets/site/faq-lift.jpg';
 import appPhoneImg from '../assets/app-phone.webp';
 import operatorImg from '../assets/operator_avatar.jpg';
 import { CountUp, CraneShowcase, StepTimeline } from './HomeInteractive';
-import { SITE, CRANE_TYPES, PRICING_TIERS, FAQ } from './siteConfig';
+import { useLanguage } from './i18n/language';
+import { SITE, CRANE_TYPES, PRICING_TIERS, FAQ, REGISTRATION_OPEN, OWNER_PORTAL_LINKS } from './siteConfig';
 
-const TODAY = new Date().toISOString().slice(0, 10);
+const TODAY = toIso(new Date());
+
+const HEADLINE = {
+  en: ['Book', 'the', 'right', 'crane,', 'on time.'],
+  hi: ['सही', 'क्रेन', 'बुक करें,', 'ठीक', 'समय पर।'],
+};
+
+// position, size, duration and start offset of the sparks that drift up through the hero
+const SPARKS = [['8%', '4px', '11s', '-2s'], ['19%', '3px', '14s', '-9s'], ['31%', '5px', '12s', '-5s'], ['44%', '3px', '16s', '-1s'], ['57%', '4px', '10s', '-7s'], ['68%', '3px', '13s', '-11s'], ['79%', '5px', '15s', '-4s'], ['91%', '3px', '12s', '-8s']];
 
 const ROLE_CARDS = [
   {
@@ -45,8 +56,7 @@ const ROLE_CARDS = [
     ],
     ctaLabel: 'Register Your Fleet',
     ctaPath: '/join',
-    secondaryLabel: 'Owner Portal',
-    secondaryPath: '/owner',
+    ...(OWNER_PORTAL_LINKS ? { secondaryLabel: 'Owner Portal', secondaryPath: '/owner' } : {}),
   },
   {
     id: 'operators',
@@ -68,46 +78,13 @@ const ROLE_CARDS = [
 ];
 
 export const HomePage = ({ onNavigate }) => {
+  const lang = useLanguage();
+  const headline = HEADLINE[lang];
   const [location, setLocation] = useState('');
   const [craneType, setCraneType] = useState(CRANE_TYPES[0].name);
   const [date, setDate] = useState('');
   const [searchResult, setSearchResult] = useState(null);
-  const [roleTab, setRoleTab] = useState('customers');
   const [faqOpen, setFaqOpen] = useState(0);
-  const [scrollPct, setScrollPct] = useState(0);
-
-  useEffect(() => {
-    const els = document.querySelectorAll('.cz-reveal');
-    let io;
-    if ('IntersectionObserver' in window) {
-      io = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((entry) => {
-            if (entry.isIntersecting) {
-              entry.target.classList.add('in');
-              io.unobserve(entry.target);
-            }
-          });
-        },
-        { threshold: 0.1, rootMargin: '0px 0px -30px 0px' },
-      );
-      els.forEach((el) => io.observe(el));
-    } else {
-      els.forEach((el) => el.classList.add('in'));
-    }
-
-    const onScroll = () => {
-      const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-      setScrollPct(Math.min(100, Math.max(0, (window.scrollY / max) * 100)));
-    };
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-
-    return () => {
-      if (io) io.disconnect();
-      window.removeEventListener('scroll', onScroll);
-    };
-  }, []);
 
   const handleFind = (e) => {
     e.preventDefault();
@@ -133,31 +110,40 @@ export const HomePage = ({ onNavigate }) => {
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
-  const activeRole = ROLE_CARDS.find((r) => r.id === roleTab) || ROLE_CARDS[0];
-
   return (
     <>
-      {/* Top animated reading progress */}
-      <div className="cz-scroll-track" aria-hidden="true">
-        <div className="cz-scroll-fill" style={{ width: `${scrollPct}%` }} />
-      </div>
-
       {/* ------------------------------------------------------------------ photographic hero */}
       <section className="cz-photo-hero" id="hero-finder">
         <div className="cz-photo-hero-bg" aria-hidden="true">
           <img src={heroSunsetImg} alt="" />
         </div>
         <div className="cz-photo-hero-scrim" aria-hidden="true" />
+        <div className="cz-sparks" aria-hidden="true">
+          {SPARKS.map(([x, s, d, w]) => <span key={x} style={{ '--x': x, '--s': s, '--d': d, '--w': w }} />)}
+        </div>
 
         <div className="cz-container cz-photo-hero-in">
           <div className="cz-hero-copy">
-            <h1 className="cz-anim-stagger-1">
-              Book the right <br />
-              crane, <span className="cz-hero-amber">on time.</span>
+            {/* word by word for the animation; Hindi has its own word order */}
+            <h1 aria-label={headline.join(' ')}>
+              <span aria-hidden="true" key={lang}>
+                <span className="cz-word" style={{ '--i': 0 }}>{headline[0]}</span>{' '}
+                <span className="cz-word" style={{ '--i': 1 }}>{headline[1]}</span>{' '}
+                <span className="cz-word" style={{ '--i': 2 }}>{headline[2]}</span><br />
+                <span className="cz-word" style={{ '--i': 3 }}>{headline[3]}</span>{' '}
+                <span className="cz-word" style={{ '--i': 4 }}>
+                  <span className="cz-hero-mark">
+                    <span className="cz-hero-amber">{headline[4]}</span>
+                    <svg viewBox="0 0 300 20" preserveAspectRatio="none"><path d="M4 15 Q 130 2 296 9" /></svg>
+                  </span>
+                </span>
+              </span>
             </h1>
             <p className="cz-hero-sub cz-anim-stagger-2">
               Fast. Reliable. Verified Operators.
             </p>
+
+            {REGISTRATION_OPEN && <JoinCrew onNavigate={onNavigate} />}
 
             {/* Floating white pill search bar */}
             <form className="cz-search-pill cz-anim-stagger-3" onSubmit={handleFind} aria-label="Find a crane">
@@ -176,52 +162,18 @@ export const HomePage = ({ onNavigate }) => {
 
               <span className="cz-sp-sep" aria-hidden="true" />
 
-              <label className="cz-sp-field">
-                <i className="fa-solid fa-truck-pickup cz-sp-ic" aria-hidden="true" />
-                <div>
-                  <span>Crane Type</span>
-                  <select
-                    value={craneType}
-                    onChange={(e) => { setCraneType(e.target.value); setSearchResult(null); }}
-                  >
-                    {CRANE_TYPES.map((c) => <option key={c.name}>{c.name}</option>)}
-                  </select>
-                </div>
-              </label>
+              <CraneSelect value={craneType} onChange={(v) => { setCraneType(v); setSearchResult(null); }} />
 
               <span className="cz-sp-sep" aria-hidden="true" />
 
-              <label className="cz-sp-field">
-                <i className="fa-regular fa-calendar cz-sp-ic" aria-hidden="true" />
-                <div>
-                  <span>Date</span>
-                  <input
-                    type="date"
-                    min={TODAY}
-                    value={date}
-                    onChange={(e) => { setDate(e.target.value); setSearchResult(null); }}
-                  />
-                </div>
-              </label>
+              <DateSelect value={date} onChange={(v) => { setDate(v); setSearchResult(null); }} />
 
               <button type="submit" className="cz-btn cz-btn-primary cz-sp-submit">
                 <i className="fa-solid fa-magnifying-glass" aria-hidden="true" /> Find a Crane
               </button>
             </form>
 
-            {searchResult && (
-              <div className="cz-hero-result" role="status">
-                <i className="fa-solid fa-circle-check" aria-hidden="true" />
-                <div>
-                  <b>{searchResult.craneType}</b> · {searchResult.location} ·{' '}
-                  {new Date(`${searchResult.date}T00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
-                  {searchResult.note ? ` (${searchResult.note})` : ''}. Open the Cranezo app to view nearby owners &amp; live estimates.
-                </div>
-                <button type="button" className="cz-hero-res-btn" onClick={() => scrollTo('download')}>
-                  Get App <i className="fa-solid fa-arrow-right" aria-hidden="true" />
-                </button>
-              </div>
-            )}
+            {searchResult && <SearchResult result={searchResult} onClose={() => setSearchResult(null)} />}
           </div>
         </div>
       </section>
@@ -262,12 +214,22 @@ export const HomePage = ({ onNavigate }) => {
         </div>
       </section>
 
+      {/* moving strip of crane types (the list is repeated so the loop has no gap) */}
+      <div className="cz-marquee" aria-hidden="true">
+        <div className="cz-marquee-track">
+          {[0, 1, 2, 3].map((n) => CRANE_TYPES.map((c) => (
+            <span key={`${n}-${c.name}`}>{c.name}</span>
+          )))}
+        </div>
+      </div>
+
       {/* ------------------------------------------------------------------ services / crane types */}
       <section className="cz-section cz-section-services" id="cranes">
         <div className="cz-container">
           <div className="cz-head cz-head-line cz-reveal">
             <span className="cz-eyebrow-dash">Our Services</span>
             <h2>A crane for every kind of job</h2>
+            <p>Seven crane types, from a quick yard lift to the heaviest bridge girder.</p>
           </div>
 
           <CraneShowcase onBookCrane={(name) => handleBookFromSection(name)} />
@@ -299,11 +261,11 @@ export const HomePage = ({ onNavigate }) => {
           </div>
 
           <div className="cz-tier-grid">
-            {PRICING_TIERS.map((tier, idx) => (
+            {PRICING_TIERS.map((tier) => (
               <article
                 key={tier.id}
                 className={`cz-tier-card cz-reveal ${tier.popular ? 'popular' : ''}`}
-                style={{ transitionDelay: `${idx * 80}ms` }}
+               
               >
                 {tier.popular && <span className="cz-tier-badge">Most Popular</span>}
                 <h3>{tier.name}</h3>
@@ -336,72 +298,62 @@ export const HomePage = ({ onNavigate }) => {
       {/* ------------------------------------------------------------------ benefits for everyone */}
       <section className="cz-section cz-soft" id="partners">
         <div className="cz-container">
-          <div className="cz-head cz-reveal">
+          <div className="cz-head cz-head-line cz-reveal">
+            <span className="cz-eyebrow-dash">Who It&apos;s For</span>
             <h2>Benefits for Everyone</h2>
+            <p>One app, built around the three people behind every lift.</p>
           </div>
 
-          <div className="cz-role-tabs cz-reveal" role="tablist" aria-label="Select role">
+          <div className="cz-roles">
             {ROLE_CARDS.map((role) => (
-              <button
-                key={role.id}
-                type="button"
-                role="tab"
-                aria-selected={roleTab === role.id}
-                className={`cz-role-tab ${roleTab === role.id ? 'active' : ''}`}
-                onClick={() => setRoleTab(role.id)}
-              >
-                <i className={role.faIcon} aria-hidden="true" />
-                <span>{role.label}</span>
-              </button>
+              <article key={role.id} className={`cz-role-card cz-role-${role.id}`}>
+                <div className="cz-role-photo">
+                  <img src={role.image} alt={role.imageAlt} loading="lazy" />
+                  <span className="cz-role-label">{role.label}</span>
+                </div>
+
+                <div className="cz-role-body">
+                  <span className="cz-role-ic"><i className={role.faIcon} aria-hidden="true" /></span>
+                  <h3>{role.title}</h3>
+                  <p>{role.subtitle}</p>
+                  <ul>
+                    {role.points.map((pt) => (
+                      <li key={pt}>
+                        <i className="fa-solid fa-check" aria-hidden="true" />
+                        <span>{pt}</span>
+                      </li>
+                    ))}
+                  </ul>
+
+                  <div className="cz-role-actions">
+                    {role.ctaTarget || !REGISTRATION_OPEN ? (
+                      <AppButton className="cz-role-cta">Download the App</AppButton>
+                    ) : role.ctaPath ? (
+                      <a
+                        className="cz-role-cta"
+                        href={role.ctaPath}
+                        onClick={(e) => { e.preventDefault(); onNavigate(role.ctaPath); }}
+                      >
+                        {role.ctaLabel} <i className="fa-solid fa-arrow-right" aria-hidden="true" />
+                      </a>
+                    ) : (
+                      <button type="button" className="cz-role-cta" onClick={() => scrollTo(role.ctaTarget)}>
+                        {role.ctaLabel} <i className="fa-solid fa-arrow-right" aria-hidden="true" />
+                      </button>
+                    )}
+                    {role.secondaryPath && (
+                      <a
+                        className="cz-role-more"
+                        href={role.secondaryPath}
+                        onClick={(e) => { e.preventDefault(); onNavigate(role.secondaryPath); }}
+                      >
+                        {role.secondaryLabel}
+                      </a>
+                    )}
+                  </div>
+                </div>
+              </article>
             ))}
-          </div>
-
-          <div className="cz-benefit-card cz-reveal" key={activeRole.id}>
-            <div className="cz-benefit-copy">
-              <h3>{activeRole.title}</h3>
-              <p>{activeRole.subtitle}</p>
-              <ul>
-                {activeRole.points.map((pt) => (
-                  <li key={pt}>
-                    <i className="fa-solid fa-circle-check" aria-hidden="true" />
-                    <span>{pt}</span>
-                  </li>
-                ))}
-              </ul>
-              <div className="cz-benefit-actions">
-                {activeRole.ctaPath ? (
-                  <a
-                    className="cz-btn cz-btn-primary"
-                    href={activeRole.ctaPath}
-                    onClick={(e) => { e.preventDefault(); onNavigate(activeRole.ctaPath); }}
-                  >
-                    {activeRole.ctaLabel} <i className="fa-solid fa-arrow-right" aria-hidden="true" />
-                  </a>
-                ) : (
-                  <button
-                    type="button"
-                    className="cz-btn cz-btn-primary"
-                    onClick={() => scrollTo(activeRole.ctaTarget)}
-                  >
-                    {activeRole.ctaLabel} <i className="fa-solid fa-arrow-right" aria-hidden="true" />
-                  </button>
-                )}
-
-                {activeRole.secondaryPath && (
-                  <a
-                    className="cz-btn cz-btn-outline-dark"
-                    href={activeRole.secondaryPath}
-                    onClick={(e) => { e.preventDefault(); onNavigate(activeRole.secondaryPath); }}
-                  >
-                    {activeRole.secondaryLabel}
-                  </a>
-                )}
-              </div>
-            </div>
-
-            <div className="cz-benefit-media">
-              <img src={activeRole.image} alt={activeRole.imageAlt} loading="lazy" />
-            </div>
           </div>
         </div>
       </section>
@@ -421,14 +373,8 @@ export const HomePage = ({ onNavigate }) => {
               Our mobile app makes crane booking faster and clearer—from live GPS tracking to digital receipts in English, Hindi, or Telugu.
             </p>
             <div className="cz-app-btns">
-              <a
-                className="cz-btn cz-btn-primary"
-                href={SITE.playStoreUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <i className="fa-brands fa-google-play" aria-hidden="true" /> Get on Google Play <i className="fa-solid fa-arrow-right" aria-hidden="true" />
-              </a>
+              <AppButton>Get on Google Play</AppButton>
+              {REGISTRATION_OPEN && (
               <a
                 className="cz-link-light"
                 href="/join"
@@ -436,10 +382,11 @@ export const HomePage = ({ onNavigate }) => {
               >
                 Partner Registration <i className="fa-solid fa-circle-arrow-right" aria-hidden="true" />
               </a>
+              )}
             </div>
           </div>
 
-          <div className="cz-app-phone-col cz-reveal" style={{ transitionDelay: '90ms' }}>
+          <div className="cz-app-phone-col cz-reveal">
             <img
               src={appPhoneImg}
               alt="Cranezo mobile app preview showing crane specifications and live tracking"
@@ -448,7 +395,7 @@ export const HomePage = ({ onNavigate }) => {
             />
           </div>
 
-          <div className="cz-app-feats cz-reveal" style={{ transitionDelay: '160ms' }}>
+          <div className="cz-app-feats cz-reveal">
             {[
               ['fa-solid fa-bolt', 'Instant Booking', 'Request nearby verified cranes in seconds'],
               ['fa-solid fa-location-crosshairs', 'Live Tracking', 'Follow your crane street-by-street on the map'],
@@ -478,7 +425,7 @@ export const HomePage = ({ onNavigate }) => {
             </div>
           </div>
 
-          <div className="cz-faq-content cz-reveal" style={{ transitionDelay: '80ms' }}>
+          <div className="cz-faq-content cz-reveal">
             <div className="cz-head cz-head-left cz-head-line">
               <span className="cz-eyebrow-dash">FAQ</span>
               <h2>Frequently Asked Questions</h2>

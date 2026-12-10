@@ -750,6 +750,22 @@
   background: var(--dash-table-hover);
 }
 
+/* wide tables scroll sideways; keep the action buttons (last column) on screen */
+.cranezo-table-pinned th:last-child,
+.cranezo-table-pinned td:last-child,
+.cranezo-table-pinned tr:hover td:last-child {
+  position: sticky;
+  right: 0;
+  background: var(--dash-card);
+  box-shadow: -1px 0 0 var(--dash-border);
+}
+
+.cranezo-table-pinned th,
+.cranezo-table-pinned td {
+  padding-left: 9px;
+  padding-right: 9px;
+}
+
 .cranezo-booking-id {
   color: var(--dash-text-title);
   font-weight: 600;
