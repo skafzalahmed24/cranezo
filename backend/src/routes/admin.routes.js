@@ -69,6 +69,10 @@ router.post('/cranes/list', adminOnly, craneController.adminList);
 router.post('/cranes/get', adminOnly, craneController.adminGet);
 router.put('/cranes/:id/approve', adminOnly, craneController.adminApprove);
 router.put('/cranes/:id/reject', adminOnly, craneController.adminReject);
+// owners' requests to delete / transfer a crane (Super Admin only, checked in the controller)
+const craneChange = require('../controllers/craneChange.controller');
+router.post('/crane-change-requests', adminOnly, craneChange.adminList);
+router.put('/crane-change-requests/review', adminOnly, craneChange.review);
 
 // Users (role 3), Owners (role 1) and Operators (role 2): pass role_id in the body
 router.post('/members/list', adminOnly, memberController.list);

@@ -250,6 +250,13 @@ class CustomerJobService {
     };
   }
 
+  /** The invoice of a completed, fully paid job (the owner downloads the same one as the customer), else null */
+  async invoice(bookingId) {
+    const b = await Booking.findByPk(bookingId, { include: detailInclude });
+    if (!b || b.status !== BOOKING_STATUS.COMPLETED || b.paymentStatus !== 'paid') return null;
+    return this.receiptFor(b, paymentBlock(b));
+  }
+
   /** Job Details for every tab, plus the Job In Progress, Job Completed and cancellation data */
   async get(customerId, bookingId) {
     await bookingService.expireStaleRequests();
@@ -332,7 +339,8 @@ class CustomerJobService {
         can_request_extra_time: working && !extension.pending,
         can_pay: completed && payment.status !== 'paid',
         can_rate: completed && !rated,
-        can_view_receipt: payment.status === 'paid'
+        can_view_receipt: payment.status === 'paid',
+        can_download_invoice: completed && payment.status === 'paid'
       }
     };
   }

@@ -26,6 +26,7 @@ const definePaymentTransaction = require('./PaymentTransaction');
 const defineSettlement = require('./Settlement');
 const defineJobRequest = require('./JobRequest');
 const defineComplaint = require('./Complaint');
+const defineCraneChangeRequest = require('./CraneChangeRequest');
 const defineComplaintUpdate = require('./ComplaintUpdate');
 const defineCraneRequest = require('./CraneRequest');
 const definePriceMinimum = require('./PriceMinimum');
@@ -64,6 +65,7 @@ const PaymentTransaction = definePaymentTransaction(sequelize);
 const Settlement = defineSettlement(sequelize);
 const JobRequest = defineJobRequest(sequelize);
 const Complaint = defineComplaint(sequelize);
+const CraneChangeRequest = defineCraneChangeRequest(sequelize);
 const ComplaintUpdate = defineComplaintUpdate(sequelize);
 const CraneRequest = defineCraneRequest(sequelize);
 const PriceMinimum = definePriceMinimum(sequelize);
@@ -152,6 +154,9 @@ JobRequest.belongsTo(Booking, { foreignKey: 'bookingId', as: 'booking' });
 JobRequest.belongsTo(User, { foreignKey: 'operatorId', as: 'operator' });
 JobRequest.belongsTo(User, { foreignKey: 'ownerId', as: 'owner' });
 Booking.hasMany(JobRequest, { foreignKey: 'bookingId', as: 'jobRequests' });
+CraneChangeRequest.belongsTo(Crane, { foreignKey: 'craneId', as: 'crane' });
+CraneChangeRequest.belongsTo(User, { foreignKey: 'ownerId', as: 'owner' });
+CraneChangeRequest.belongsTo(User, { foreignKey: 'newOwnerId', as: 'newOwner' });
 Complaint.belongsTo(Booking, { foreignKey: 'bookingId', as: 'booking' });
 Complaint.belongsTo(User, { foreignKey: 'customerId', as: 'customer' });
 Complaint.belongsTo(User, { foreignKey: 'ownerId', as: 'owner' });
@@ -198,6 +203,7 @@ module.exports = {
   Settlement,
   JobRequest,
   Complaint,
+  CraneChangeRequest,
   ComplaintUpdate,
   CraneRequest,
   PriceMinimum

@@ -1,4 +1,4 @@
-const { DataTypes } = require('sequelize');
+const { DataTypes, Op } = require('sequelize');
 
 module.exports = (sequelize) => {
   const Crane = sequelize.define('Crane', {
@@ -9,12 +9,13 @@ module.exports = (sequelize) => {
     capacity: { type: DataTypes.INTEGER, allowNull: false, comment: 'Static dropdown ID (type 7)' },
     fuelType: { type: DataTypes.INTEGER, allowNull: true, field: 'fuel_type', comment: 'Static dropdown ID (type 8)' },
     modelName: { type: DataTypes.STRING(150), allowNull: true, field: 'model_name' },
-    registrationNumber: { type: DataTypes.STRING(50), allowNull: false, unique: true, field: 'registration_number' },
+    // unique among cranes that are not deleted (database index)
+    registrationNumber: { type: DataTypes.STRING(50), allowNull: false, field: 'registration_number' },
     location: { type: DataTypes.STRING(255), allowNull: false },
     latitude: { type: DataTypes.DECIMAL(10, 7), allowNull: true },
     longitude: { type: DataTypes.DECIMAL(10, 7), allowNull: true },
     hourlyRate: { type: DataTypes.DECIMAL(12, 2), allowNull: false, field: 'hourly_rate' },
-    minimumHours: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 4, field: 'minimum_hours' },
+    minimumHours: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 8, field: 'minimum_hours' },
     hourDiscounts: { type: DataTypes.JSONB, allowNull: false, defaultValue: [], field: 'hour_discounts', comment: 'See services/hourPricing.js' },
     operatorId: { type: DataTypes.UUID, allowNull: true, field: 'operator_id' },
     availabilityStatus: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0, field: 'availability_status', comment: '0 available, 1 not available' },
@@ -29,12 +30,22 @@ module.exports = (sequelize) => {
     currentLatitude: { type: DataTypes.DECIMAL(10, 7), allowNull: true, field: 'current_latitude' },
     currentLongitude: { type: DataTypes.DECIMAL(10, 7), allowNull: true, field: 'current_longitude' },
     locationUpdatedAt: { type: DataTypes.DATE, allowNull: true, field: 'location_updated_at' },
-    isActive: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0, field: 'is_active', comment: '0 active, 1 deactive' }
+    isActive: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0, field: 'is_active', comment: '0 active, 1 deactive' },
+    deletedAt: { type: DataTypes.DATE, allowNull: true, field: 'deleted_at', comment: 'Set when the super admin approves a delete request' }
   }, {
     tableName: 'cranes',
     underscored: true,
     timestamps: true
   });
+
+  // a deleted crane is left out of every Crane search and count. A crane reached through a booking (include) is still
+  // there, so old jobs keep showing which crane did them.
+  const hideDeleted = (options) => {
+    if (options.withDeleted) return;
+    options.where = options.where ? { [Op.and]: [options.where, { deletedAt: null }] } : { deletedAt: null };
+  };
+  Crane.addHook('beforeFind', hideDeleted);
+  Crane.addHook('beforeCount', hideDeleted);
 
   return Crane;
 };

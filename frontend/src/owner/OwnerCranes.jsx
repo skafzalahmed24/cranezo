@@ -3,10 +3,11 @@ import { API_BASE, call, inr, uploadFile } from './ownerApi';
 import { ProtectedImage } from '../components/ProtectedFile';
 import { useQueryState } from '../utils/router';
 import { HourDiscounts, toDiscounts } from './HourDiscounts';
+import { CraneChangeDialog } from './CraneChangeDialog';
 
 const emptyForm = {
-  crane_type: '', capacity: '', fuel_type: '', model_name: '', registration_number: '', location: '',
-  latitude: '', longitude: '', hourly_rate: '', minimum_hours: '4', operator_id: '', description: '',
+  crane_type: '', capacity_tons: '', fuel_type: '', model_name: '', registration_number: '', location: '',
+  latitude: '', longitude: '', hourly_rate: '', minimum_hours: '8', operator_id: '', description: '',
 };
 
 const imgUrl = (p) => (p ? (/^https?:/.test(p) ? p : `${API_BASE}${p}`) : '');
@@ -25,9 +26,19 @@ export function OwnerCranes() {
   const [discounts, setDiscounts] = useState([]); // longer-booking discount rows
   const [docs, setDocs] = useState({}); // document type id -> { file_url, expiry_date }
   const [busy, setBusy] = useState(false);
+  const [changing, setChanging] = useState(null); // crane the owner is sending a request about
+  const [waiting, setWaiting] = useState({}); // crane id -> request waiting for our team
 
   const load = useCallback(() => call('/owner/getCranes', { min: 0, max: 100 }).then((r) => setCranes(r.data || [])).catch((e) => setError(e.message)), []);
   useEffect(() => { load(); }, [load]);
+
+  const loadRequests = useCallback(() => call('/owner/cranes/change-requests/list')
+    .then((r) => {
+      const list = Array.isArray(r.data) ? r.data : r.data?.items || [];
+      setWaiting(Object.fromEntries(list.filter((x) => x.status === 0).map((x) => [x.crane?.id, x])));
+    })
+    .catch(() => {}), []);
+  useEffect(() => { loadRequests(); }, [loadRequests]);
 
   const openForm = () => {
     setError('');
@@ -68,10 +79,10 @@ export function OwnerCranes() {
     try {
       const documents = Object.entries(docs).filter(([, d]) => d.file_url).map(([id, d]) => ({ document_type: Number(id), file_url: d.file_url, expiry_date: d.expiry_date || undefined }));
       await call('/owner/cranes', {
-        crane_type: Number(form.crane_type), capacity: Number(form.capacity), fuel_type: form.fuel_type ? Number(form.fuel_type) : undefined,
+        crane_type: Number(form.crane_type), capacity_tons: Number(form.capacity_tons), fuel_type: form.fuel_type ? Number(form.fuel_type) : undefined,
         model_name: form.model_name || undefined, registration_number: form.registration_number, location: form.location,
         latitude: Number(form.latitude), longitude: Number(form.longitude), hourly_rate: Number(form.hourly_rate),
-        minimum_hours: Number(form.minimum_hours || 4), operator_id: form.operator_id || undefined, description: form.description || undefined,
+        minimum_hours: Number(form.minimum_hours || 8), operator_id: form.operator_id || undefined, description: form.description || undefined,
         hour_discounts: toDiscounts(discounts),
         photos, documents,
       });
@@ -89,7 +100,8 @@ export function OwnerCranes() {
     }
   };
 
-  const ready = form.crane_type && form.capacity && form.registration_number && form.location && form.latitude && form.longitude && Number(form.hourly_rate) > 0 && photos.length > 0;
+  const minHours = Number(form.minimum_hours || 8);
+  const ready = form.crane_type && Number(form.capacity_tons) > 0 && minHours >= 8 && minHours <= 12 && form.registration_number && form.location && form.latitude && form.longitude && Number(form.hourly_rate) > 0 && photos.length > 0;
 
   return (
     <>
@@ -107,12 +119,15 @@ export function OwnerCranes() {
           {options && (
             <div className="op-grid">
               <label>Crane type<select value={form.crane_type} onChange={(e) => set({ crane_type: e.target.value })}><option value="">Choose</option>{options.crane_types.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}</select></label>
-              <label>Capacity<select value={form.capacity} onChange={(e) => set({ capacity: e.target.value })}><option value="">Choose</option>{options.capacities.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}</select></label>
+              <label>Capacity (tons)
+                <input inputMode="decimal" list="op-tons" placeholder="e.g. 25" value={form.capacity_tons} onChange={(e) => set({ capacity_tons: e.target.value.replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1') })} />
+                <datalist id="op-tons">{options.capacities.map((o) => <option key={o.id} value={parseFloat(o.name) || ''}>{o.name}</option>)}</datalist>
+              </label>
               <label>Fuel<select value={form.fuel_type} onChange={(e) => set({ fuel_type: e.target.value })}><option value="">Choose</option>{options.fuel_types.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}</select></label>
               <label>Model<input value={form.model_name} onChange={(e) => set({ model_name: e.target.value })} /></label>
               <label>Registration number<input value={form.registration_number} onChange={(e) => set({ registration_number: e.target.value.toUpperCase() })} /></label>
               <label>Rate per hour (₹)<input inputMode="decimal" value={form.hourly_rate} onChange={(e) => set({ hourly_rate: e.target.value.replace(/[^\d.]/g, '') })} /></label>
-              <label>Minimum hours<input inputMode="numeric" value={form.minimum_hours} onChange={(e) => set({ minimum_hours: e.target.value.replace(/\D/g, '') })} /></label>
+              <label>Minimum hours (8 hour shift, up to 12)<input inputMode="numeric" value={form.minimum_hours} onChange={(e) => set({ minimum_hours: e.target.value.replace(/\D/g, '') })} /></label>
               <HourDiscounts rate={form.hourly_rate} minimumHours={form.minimum_hours} rows={discounts} onChange={setDiscounts} />
               <label>Operator (optional)<select value={form.operator_id} onChange={(e) => set({ operator_id: e.target.value })}><option value="">None for now</option>{options.operators.map((o) => <option key={o.id} value={o.id}>{o.full_name} ({o.member_id})</option>)}</select></label>
               <label className="wide">Where the crane stands (address)<input value={form.location} onChange={(e) => set({ location: e.target.value })} /></label>
@@ -164,11 +179,15 @@ export function OwnerCranes() {
                   <span className="op-muted small">{c.hour_prices.map((p) => `${p.hours} hrs ${inr(p.price)}`).join(' · ')}</span>
                 )}
                 <span className={`op-pill ${c.approval_status === 1 ? 'active' : c.approval_status === 2 ? 'blocked' : 'pending'}`}>{c.approval_label}</span>
+                {waiting[c.id]
+                  ? <span className="op-muted small">{waiting[c.id].type_label} request sent. Review takes 3 to 4 working days.</span>
+                  : <button type="button" className="op-btn ghost" onClick={() => setChanging(c)}>Delete / change owner</button>}
               </div>
             </div>
           ))}
         </div>
       )}
+      {changing && <CraneChangeDialog crane={changing} onClose={() => setChanging(null)} onSent={loadRequests} />}
     </>
   );
 }

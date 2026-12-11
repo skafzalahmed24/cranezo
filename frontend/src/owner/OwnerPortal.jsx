@@ -105,6 +105,9 @@ function Operators() {
   const [notice, setNotice] = useState('');
   const [byId, setById] = useState('');
   const [form, setForm] = useState({ full_name: '', mobile_number: '', monthly_salary: '' });
+  const [vehicles, setVehicles] = useState([]); // every operator category
+  const [canDrive, setCanDrive] = useState([]); // ticked for the new operator
+  useEffect(() => { call('/owner/cranes/form-options', { type: 16 }).then((r) => setVehicles(r.data || [])).catch(() => {}); }, []);
   const load = useCallback(() => {
     call('/owner/operators', { min: 0, max: 100 }).then((r) => setItems(r.data || [])).catch((e) => setError(e.message));
     call('/owner/salary/list').then((r) => setPayroll(r.data)).catch(() => setPayroll(null));
@@ -147,8 +150,21 @@ function Operators() {
           <input placeholder="Full name" value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} />
           <input placeholder="Mobile number" inputMode="numeric" value={form.mobile_number} onChange={(e) => setForm({ ...form, mobile_number: e.target.value.replace(/\D/g, '') })} />
           <input placeholder="Monthly salary (optional)" inputMode="decimal" value={form.monthly_salary} onChange={(e) => setForm({ ...form, monthly_salary: e.target.value.replace(/[^\d.]/g, '') })} />
-          <button type="button" className="op-btn" disabled={!form.full_name || form.mobile_number.length < 6} onClick={() => act(async () => { await call('/owner/operators/add', { ...form, monthly_salary: form.monthly_salary ? Number(form.monthly_salary) : undefined }); setForm({ full_name: '', mobile_number: '', monthly_salary: '' }); }, 'Operator added.')}>Add</button>
+          <button type="button" className="op-btn" disabled={!form.full_name || form.mobile_number.length < 6} onClick={() => act(async () => { await call('/owner/operators/add', { ...form, monthly_salary: form.monthly_salary ? Number(form.monthly_salary) : undefined, operator_categories: canDrive }); setForm({ full_name: '', mobile_number: '', monthly_salary: '' }); setCanDrive([]); }, 'Operator added.')}>Add</button>
         </div>
+        {vehicles.length > 0 && (
+          <>
+            <p className="op-muted small">Which vehicles can this operator drive?</p>
+            <div className="op-row">
+              {vehicles.map((v) => (
+                <label className="op-check" key={v.id}>
+                  <input type="checkbox" checked={canDrive.includes(v.id)} onChange={(e) => setCanDrive(e.target.checked ? [...canDrive, v.id] : canDrive.filter((x) => x !== v.id))} />
+                  <span>{v.name}</span>
+                </label>
+              ))}
+            </div>
+          </>
+        )}
       </div>
       {!items && !error && <p className="op-muted">Loading…</p>}
       {items && (
@@ -159,7 +175,7 @@ function Operators() {
               {items.length === 0 && <tr><td colSpan="6" className="op-muted">No operators in your team yet.</td></tr>}
               {items.map((o) => (
                 <tr key={o.id}>
-                  <td>{o.full_name}</td><td>{o.member_id}</td><td>{o.mobile_number}</td><td>{o.is_online ? 'Online' : 'Offline'}</td>
+                  <td>{o.full_name}{o.categories?.length > 0 && <div className="op-muted small">{o.categories.map((c) => c.name).join(', ')}</div>}</td><td>{o.member_id}</td><td>{o.mobile_number}</td><td>{o.is_online ? 'Online' : 'Offline'}</td>
                   <td>{o.monthly_salary > 0 ? inr(o.monthly_salary) : 'Paid per job'}</td>
                   <td><button type="button" className="op-btn ghost" onClick={() => setSalary(o)}>Set salary</button></td>
                 </tr>

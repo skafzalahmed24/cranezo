@@ -1,6 +1,6 @@
-.cz-lang { display: inline-flex; flex: none; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(11, 31, 63, 0.75); border: 1px solid rgba(255, 255, 255, 0.28); }
-.cz-lang button { border: 0; border-radius: 999px; padding: 6px 10px; background: none; color: #fff; font-family: inherit; font-size: 12px; font-weight: 700; line-height: 1.2; cursor: pointer; }
-.cz-lang button.on { background: #f59e0b; color: #1a1000; }
+.cz-lang { display: inline-flex; flex: none; align-items: center; gap: 4px; padding: 0 4px 0 10px; border-radius: 999px; background: rgba(11, 31, 63, 0.75); border: 1px solid rgba(255, 255, 255, 0.28); color: #fff; cursor: pointer; }
+.cz-lang select { border: 0; padding: 8px 4px 8px 0; background: transparent; color: inherit; font-family: inherit; font-size: 12px; font-weight: 700; line-height: 1.2; cursor: pointer; max-width: 106px; }
+.cz-lang select option { background: #0b1f3f; color: #fff; }
 
 /* the header buttons stay on one line next to the language switch */
 .cz-header-right { gap: 8px; }
@@ -14,5 +14,28 @@
   .cz-header .cz-header-inner { gap: 8px; }
   .cz-header .cz-logo img { max-width: 124px; height: auto; }
   .cz-header .cz-header-right { gap: 6px; }
-  .cz-header .cz-lang button { padding: 5px 7px; font-size: 11px; }
+  .cz-header .cz-lang { padding-left: 7px; }
+  .cz-header .cz-lang select { font-size: 11px; max-width: 84px; }
+}
+
+/* Indian-language words are longer than English: keep the desktop header on one line */
+@media (min-width: 861px) {
+  html:not([lang='en']) .cz-header .cz-nav-link { white-space: nowrap; font-size: 13px; }
+}
+@media (min-width: 861px) and (max-width: 1600px) {
+  html:not([lang='en']) .cz-header-right .cz-soon { display: none; }
+  html:not([lang='en']) .cz-header-right .cz-nav-cta { padding-left: 10px; padding-right: 10px; font-size: 12px; }
+  html:not([lang='en']) .cz-header .cz-nav-link { font-size: 12px; padding-left: 4px; padding-right: 4px; }
+  html:not([lang='en']) .cz-header .cz-header-inner, html:not([lang='en']) .cz-header nav { column-gap: 10px; }
+}
+/* narrow desktop and tablet: the join button shows only its icon so nothing is cut off */
+@media (min-width: 861px) and (max-width: 1100px) {
+  .cz-header .cz-header-right a.cz-nav-cta-desk { font-size: 0; padding-left: 12px; padding-right: 12px; }
+  .cz-header .cz-header-right a.cz-nav-cta-desk i { font-size: 15px; margin: 0; }
+}
+@media (min-width: 861px) and (max-width: 960px) {
+  html:not([lang='en']) .cz-header .cz-nav-link { font-size: 11px; padding-left: 1px; padding-right: 1px; }
+  html:not([lang='en']) .cz-header .cz-header-inner, html:not([lang='en']) .cz-header nav { column-gap: 6px; }
+  html:not([lang='en']) .cz-header .cz-logo img { max-width: 120px; height: auto; }
+  html:not([lang='en']) .cz-header .cz-lang select { max-width: 76px; }
 }

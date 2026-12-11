@@ -17,6 +17,8 @@ class ProfileError extends Error {
 const STATUS_LABELS = { 0: 'Pending', 1: 'Verified', 2: 'Rejected' };
 const DESIGNATION = { [ROLE_OWNER]: 'Crane Owner', [ROLE_OPERATOR]: 'Crane Operator', [ROLE_CUSTOMER]: 'Customer' };
 
+const { cleanCategories, categoryNames, namedCategories } = require('./operatorCategories');
+
 const CUSTOMER_KEYS = [
   'customer_type', 'company_name', 'business_address', 'constitution', 'company_date_establishment',
   'gst_number', 'nature_of_business', 'directors_details', 'finance_head_details', 'branch_offices_details',
@@ -24,10 +26,10 @@ const CUSTOMER_KEYS = [
 ];
 const OPERATOR_KEYS = [
   'operator_license_number', 'license_expiry_date', 'years_of_experience', 'operator_type', 'owner_id',
-  'operator_license_front', 'operator_license_back', 'voter_id_file', 'aadhar_card_file', 'pan_card_file', 'other_document_file'
+  'operator_license_front', 'operator_license_back', 'aadhar_card_file', 'pan_card_file', 'other_document_file', 'operator_categories'
 ];
 const OPERATOR_DOC_KEYS = [
-  'operator_license_front', 'operator_license_back', 'voter_id_file', 'aadhar_card_file', 'pan_card_file', 'other_document_file'
+  'operator_license_front', 'operator_license_back', 'aadhar_card_file', 'pan_card_file', 'other_document_file'
 ];
 
 const includes = [
@@ -136,7 +138,7 @@ class MyProfileService {
         ...common,
         ['License number', u.operatorLicenseNumber], ['License expiry', u.licenseExpiryDate],
         ['Years of experience', u.yearsOfExperience], ['Operator type', u.operatorType],
-        ['License (front)', u.operatorLicenseFront], ['License (back)', u.operatorLicenseBack], ['Voter ID', u.voterIdFile]
+        ['License (front)', u.operatorLicenseFront], ['License (back)', u.operatorLicenseBack], ['Aadhaar card', u.aadharCardFile]
       ];
     } else {
       // customers are all individual users now: what is asked at sign-up is the city and the state
@@ -179,8 +181,11 @@ class MyProfileService {
     const assigned = await craneService.listOperatorCranes(u.id);
     const crane = assigned[0] || null;
     const expired = u.licenseExpiryDate ? u.licenseExpiryDate < todayIso() : null;
+    const vehicleNames = await categoryNames();
 
     return {
+      // the vehicles this operator can drive
+      categories: namedCategories(u.operatorCategories, vehicleNames),
       operator_type: pick(u.operatorTypeInfo),
       years_of_experience: pick(u.experienceInfo),
       license_number: u.operatorLicenseNumber,
@@ -214,14 +219,6 @@ class MyProfileService {
           file_url_back: u.operatorLicenseBack,
           uploaded: !!u.operatorLicenseFront,
           ...statusFields(u.operatorLicenseStatus, !!u.operatorLicenseFront)
-        },
-        {
-          key: 'voter_id',
-          label: 'Voter ID',
-          subtitle: null,
-          file_url: u.voterIdFile,
-          uploaded: !!u.voterIdFile,
-          ...statusFields(u.voterIdStatus, !!u.voterIdFile)
         },
         {
           key: 'aadhar_card',
@@ -350,7 +347,6 @@ class MyProfileService {
       license: user.operatorLicenseNumber,
       front: user.operatorLicenseFront,
       back: user.operatorLicenseBack,
-      voter: user.voterIdFile,
       aadhar: user.aadharCardFile,
       pan: user.panCardFile,
       other: user.otherDocumentFile
@@ -358,15 +354,18 @@ class MyProfileService {
 
     // Uploading or replacing a single document must not re-check the whole license form:
     // older operator accounts have empty license details and could never upload anything.
-    const detailKeys = OPERATOR_KEYS.filter((k) => !OPERATOR_DOC_KEYS.includes(k));
+    // the ticked vehicles are saved on their own, without checking the license form
+    if (body.operator_categories !== undefined) {
+      user.operatorCategories = await cleanCategories(body.operator_categories, (m) => { throw new ProfileError(m); });
+    }
+    const detailKeys = OPERATOR_KEYS.filter((k) => !OPERATOR_DOC_KEYS.includes(k) && k !== 'operator_categories');
     if (!has(body, detailKeys)) {
       const blank = (v) => v === undefined || v === null || String(v).trim() === '';
       // license images cannot be removed, only replaced; the other documents can be cleared
       if (!blank(body.operator_license_front)) user.operatorLicenseFront = body.operator_license_front;
       if (!blank(body.operator_license_back)) user.operatorLicenseBack = body.operator_license_back;
-      // the Voter ID is required: it can be replaced, not removed
-      if (!blank(body.voter_id_file)) user.voterIdFile = body.voter_id_file;
-      if (body.aadhar_card_file !== undefined) user.aadharCardFile = body.aadhar_card_file || null;
+      // the Aadhaar card is required: it can be replaced, not removed
+      if (!blank(body.aadhar_card_file)) user.aadharCardFile = body.aadhar_card_file;
       if (body.pan_card_file !== undefined) user.panCardFile = body.pan_card_file || null;
       if (body.other_document_file !== undefined) user.otherDocumentFile = body.other_document_file || null;
     } else {
@@ -377,7 +376,6 @@ class MyProfileService {
     if (user.operatorLicenseNumber !== before.license || user.operatorLicenseFront !== before.front || user.operatorLicenseBack !== before.back) {
       user.operatorLicenseStatus = 0;
     }
-    if (user.voterIdFile !== before.voter) user.voterIdStatus = 0;
     if (user.aadharCardFile !== before.aadhar) user.aadharStatus = 0;
     if (user.panCardFile !== before.pan) user.panStatus = 0;
     if (user.otherDocumentFile !== before.other) user.otherDocumentStatus = 0;
@@ -393,7 +391,7 @@ class MyProfileService {
       owner_id: user.ownerAccount ? user.ownerAccount.memberId : undefined,
       operator_license_front: user.operatorLicenseFront,
       operator_license_back: user.operatorLicenseBack,
-      voter_id_file: user.voterIdFile
+      aadhar_card_file: user.aadharCardFile
     };
     await applyOperatorProfile(user, { ...current, ...body });
   }

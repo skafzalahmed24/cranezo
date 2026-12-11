@@ -6,13 +6,14 @@ const { CRANE_APPROVAL_LABELS } = require('../constants/roles');
 const ROLE_BY_KIND = { owners: 1, operators: 2, users: 3 };
 const ROLE_NAMES = { 1: 'Crane Owner', 2: 'Operator', 3: 'Customer' };
 
+const { categoryNames, namedCategories } = require('./operatorCategories');
+
 // Operator documents the admin verifies. License front and back share one status.
 const DOCUMENTS = {
   operator_license: {
     label: 'Operator License', status: 'operatorLicenseStatus',
     files: ['operatorLicenseFront', 'operatorLicenseBack'], fileLabels: ['Front', 'Back']
   },
-  voter_id: { label: 'Voter ID', status: 'voterIdStatus', files: ['voterIdFile'], fileLabels: ['View'] },
   aadhar_card: { label: 'Aadhaar Card', status: 'aadharStatus', files: ['aadharCardFile'], fileLabels: ['View'] },
   pan_card: { label: 'PAN Card', status: 'panStatus', files: ['panCardFile'], fileLabels: ['View'] },
   other_documents: { label: 'Other Documents', status: 'otherDocumentStatus', files: ['otherDocumentFile'], fileLabels: ['View'] }
@@ -250,6 +251,7 @@ class MemberService {
 
     if (user.roleId === 2) {
       Object.assign(profile, {
+        categories: namedCategories(user.operatorCategories, await categoryNames()),
         operator_type_name: dropdownName(user.operatorTypeInfo),
         operator_license_number: user.operatorLicenseNumber,
         license_expiry_date: user.licenseExpiryDate,

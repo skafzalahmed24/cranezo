@@ -2,7 +2,7 @@
 import {
   LayoutDashboard, Bell, BarChart3, ShieldCheck, UserPlus, CalendarCheck2, Search, Star, CreditCard, Wallet, Repeat,
   Percent, SlidersHorizontal, LifeBuoy, MessageSquareWarning, AlertTriangle, Users, Briefcase, HardHat, Construction,
-  Images, Megaphone, FileText, Settings, Smartphone, UserCog, DatabaseZap,
+  Images, Megaphone, FileText, Settings, Smartphone, UserCog, DatabaseZap, ArrowLeftRight,
 } from 'lucide-react';
 
 // The side menu: sections with their names.
@@ -19,6 +19,7 @@ export const GROUPS = [
       { id: 'operators', label: 'Operators', hint: 'Drivers and documents', icon: HardHat },
       { id: 'cranes', label: 'Cranes', hint: 'Whole fleet', icon: Construction },
       { id: 'crane-approvals', label: 'Crane Approvals', hint: 'New cranes to check', icon: ShieldCheck },
+      { id: 'crane-change-requests', label: 'Owner Requests', hint: 'Delete or move a crane', icon: ArrowLeftRight },
     ],
   },
   {
@@ -68,6 +69,7 @@ export const PAGES = GROUPS.flatMap((group) => group.pages.map((page) => ({ ...p
 /** Things the admin must act on, shown as big boxes on the dashboard */
 export const QUICK_ACTIONS = [
   ['crane-approvals', 'Crane approvals', 'cranes to approve'],
+  ['crane-change-requests', 'Owner requests', 'delete or owner change'],
   ['payments', 'Payments', 'to refund or failed'],
   ['settlements', 'Settlements', 'owners to settle'],
   ['complaints', 'Complaints', 'open'],

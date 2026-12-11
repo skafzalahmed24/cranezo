@@ -14,7 +14,9 @@ const {
 } = require('../constants/roles');
 
 const OPERATOR_ROLE_ID = 2;
-const OPERATOR_ATTRS = ['id', 'memberId', 'fullName', 'mobileNumber', 'countryCode', 'userEmail', 'profileImage', 'ownerId', 'isMobileVerified', 'isOnline', 'monthlySalary', 'salaryType', 'dailyWage', 'batta'];
+const { capacityIdForTons, minimumRateFor, byTons } = require('./capacity');
+const { cleanCategories, categoryNames, namedCategories } = require('./operatorCategories');
+const OPERATOR_ATTRS = ['id', 'memberId', 'fullName', 'mobileNumber', 'countryCode', 'userEmail', 'profileImage', 'ownerId', 'isMobileVerified', 'isOnline', 'monthlySalary', 'salaryType', 'dailyWage', 'batta', 'operatorCategories'];
 
 class ServiceError extends Error {
   constructor(message, statusCode = 400) {
@@ -225,20 +227,17 @@ const RESET_TO_REVIEW = () => ({
 
 /** Owners set their own rate, but never below the Cranezo minimum per hour for that crane type + capacity */
 async function assertMinimumRate(craneType, capacity, rate) {
-  const { PriceMinimum } = require('../models');
-  const row = await PriceMinimum.findOne({ where: { craneType, capacity } });
-  if (row && Number(rate) < Number(row.minHourlyRate)) {
-    throw new ServiceError(`The hourly rate cannot be less than ₹${Number(row.minHourlyRate)} (Cranezo minimum for this crane).`);
+  const minimum = await minimumRateFor(craneType, capacity);
+  if (minimum && Number(rate) < minimum) {
+    throw new ServiceError(`The hourly rate cannot be less than ₹${minimum} (Cranezo minimum for this crane).`);
   }
 }
 
 /** The owner's longer-booking discounts, checked against the rate, minimum hours and the Cranezo minimum */
 async function checkedDiscounts(input, { craneType, capacity, hourlyRate, minimumHours }) {
-  const { PriceMinimum } = require('../models');
-  const row = await PriceMinimum.findOne({ where: { craneType, capacity } });
   return hourPricing.cleanDiscounts(
     input,
-    { hourlyRate, minimumHours, minHourlyRate: row ? Number(row.minHourlyRate) : 0 },
+    { hourlyRate, minimumHours, minHourlyRate: await minimumRateFor(craneType, capacity) },
     (message) => new ServiceError(message)
   );
 }
@@ -259,11 +258,12 @@ class CraneService {
       [DROPDOWN_TYPES.CRANE_TYPE]: 'crane_types',
       [DROPDOWN_TYPES.CRANE_CAPACITY]: 'capacities',
       [DROPDOWN_TYPES.FUEL_TYPE]: 'fuel_types',
-      [DROPDOWN_TYPES.CRANE_DOCUMENT_TYPE]: 'document_types'
+      [DROPDOWN_TYPES.CRANE_DOCUMENT_TYPE]: 'document_types',
+      [DROPDOWN_TYPES.OPERATOR_CATEGORY]: 'operator_categories'
     };
     const wanted = toInt(type);
     if (wanted !== null && !types[wanted]) {
-      throw new ServiceError('type must be one of 6 (crane type), 7 (capacity), 8 (fuel type), 9 (document type).');
+      throw new ServiceError('type must be one of 6 (crane type), 7 (capacity), 8 (fuel type), 9 (document type), 16 (operator vehicles).');
     }
 
     const rows = await StaticDropdown.findAll({
@@ -283,14 +283,15 @@ class CraneService {
         ...(t === DROPDOWN_TYPES.CRANE_DOCUMENT_TYPE ? { required: !OPTIONAL_DOCUMENTS.includes(String(r.dropdownName).toLowerCase()) } : {})
       }));
 
-    if (wanted !== null) return pick(wanted);
+    if (wanted !== null) return wanted === DROPDOWN_TYPES.CRANE_CAPACITY ? pick(wanted).sort(byTons('name')) : pick(wanted);
 
     return {
       crane_types: pick(DROPDOWN_TYPES.CRANE_TYPE),
-      capacities: pick(DROPDOWN_TYPES.CRANE_CAPACITY),
+      capacities: pick(DROPDOWN_TYPES.CRANE_CAPACITY).sort(byTons('name')),
       fuel_types: pick(DROPDOWN_TYPES.FUEL_TYPE),
       document_types: pick(DROPDOWN_TYPES.CRANE_DOCUMENT_TYPE),
       operators: await this.listOperators(ownerId),
+      operator_categories: pick(DROPDOWN_TYPES.OPERATOR_CATEGORY),
       availability_options: [
         { id: 0, name: 'Available' },
         { id: 1, name: 'Not Available' }
@@ -320,8 +321,10 @@ class CraneService {
     return where;
   }
 
-  formatOperator(o) {
+  formatOperator(o, names = new Map()) {
     return {
+      // the vehicles this operator can drive
+      categories: namedCategories(o.operatorCategories, names),
       id: o.id,
       member_id: o.memberId,
       full_name: o.fullName,
@@ -351,7 +354,8 @@ class CraneService {
       attributes: OPERATOR_ATTRS,
       order: [['fullName', 'ASC']]
     });
-    return operators.map((o) => this.formatOperator(o));
+    const names = await categoryNames();
+    return operators.map((o) => this.formatOperator(o, names));
   }
 
   /** Operators list API with min/max range */
@@ -363,7 +367,8 @@ class CraneService {
       offset,
       order: [['fullName', 'ASC'], ['id', 'ASC']]
     });
-    return { items: rows.map((o) => this.formatOperator(o)), total: count };
+    const names = await categoryNames();
+    return { items: rows.map((o) => this.formatOperator(o, names)), total: count };
   }
 
   /**
@@ -384,7 +389,7 @@ class CraneService {
     // the pay terms: monthly, daily or per job, with an optional daily allowance (batta)
     const terms = require('./operatorTeam.service').cleanTerms(body);
     await operator.update(terms);
-    return this.formatOperator(operator);
+    return this.formatOperator(operator, await categoryNames());
   }
 
   async createOperator(ownerId, body) {
@@ -415,6 +420,7 @@ class CraneService {
     const existing = await User.findOne({ where: { mobileNumber: mobile, countryCode, roleId: OPERATOR_ROLE_ID }, attributes: ['id'] });
     if (existing) throw new ServiceError('An operator with this mobile number already exists.', 409);
 
+    const operatorCategories = await cleanCategories(body.operator_categories, (m) => { throw new ServiceError(m); });
     // the pay terms are checked before anything is sent or saved
     const terms = require('./operatorTeam.service').cleanTerms(body);
     // An OTP goes to the operator's mobile first. The operator stays "not verified" (no jobs, no crane) until the
@@ -431,6 +437,7 @@ class CraneService {
       roleId: OPERATOR_ROLE_ID,
       memberId: await generateUniqueMemberId(OPERATOR_ROLE_ID, User),
       ownerId,
+      operatorCategories,
       ...terms,
       isMobileVerified: 1,
       isActive: 0,
@@ -444,7 +451,10 @@ class CraneService {
 
   async createCrane(ownerId, body) {
     const craneType = toInt(body.crane_type);
-    const capacity = toInt(body.capacity);
+    // either a size from the list (capacity) or a typed number of tons (capacity_tons)
+    const capacity = body.capacity_tons
+      ? await capacityIdForTons(body.capacity_tons, (m) => { throw new ServiceError(m); })
+      : toInt(body.capacity);
     const fuelType = toInt(body.fuel_type);
     await assertDropdown(craneType, DROPDOWN_TYPES.CRANE_TYPE, 'crane_type');
     await assertDropdown(capacity, DROPDOWN_TYPES.CRANE_CAPACITY, 'capacity');
@@ -459,9 +469,9 @@ class CraneService {
     const hourlyRate = Number(body.hourly_rate);
     if (!Number.isFinite(hourlyRate) || hourlyRate <= 0) throw new ServiceError('hourly_rate must be greater than 0.');
     await assertMinimumRate(craneType, capacity, hourlyRate);
-    const minimumHours = body.minimum_hours === undefined || body.minimum_hours === '' ? 4 : toInt(body.minimum_hours);
-    if (!Number.isInteger(minimumHours) || minimumHours < 1 || minimumHours > BOOKING_CONFIG.MAX_HOURS) {
-      throw new ServiceError(`minimum_hours must be between 1 and ${BOOKING_CONFIG.MAX_HOURS}.`);
+    const minimumHours = body.minimum_hours === undefined || body.minimum_hours === '' ? BOOKING_CONFIG.MIN_HOURS : toInt(body.minimum_hours);
+    if (!Number.isInteger(minimumHours) || minimumHours < BOOKING_CONFIG.MIN_HOURS || minimumHours > BOOKING_CONFIG.MAX_HOURS) {
+      throw new ServiceError(`Minimum hours must be between ${BOOKING_CONFIG.MIN_HOURS} and ${BOOKING_CONFIG.MAX_HOURS}.`);
     }
 
     const hourDiscounts = await checkedDiscounts(body.hour_discounts, { craneType, capacity, hourlyRate, minimumHours });
@@ -558,8 +568,10 @@ class CraneService {
       await assertDropdown(v, DROPDOWN_TYPES.CRANE_TYPE, 'crane_type');
       updates.craneType = v;
     }
-    if (body.capacity !== undefined) {
-      const v = toInt(body.capacity);
+    if (body.capacity !== undefined || body.capacity_tons) {
+      const v = body.capacity_tons
+        ? await capacityIdForTons(body.capacity_tons, (m) => { throw new ServiceError(m); })
+        : toInt(body.capacity);
       await assertDropdown(v, DROPDOWN_TYPES.CRANE_CAPACITY, 'capacity');
       updates.capacity = v;
     }
@@ -601,8 +613,8 @@ class CraneService {
     }
     if (body.minimum_hours !== undefined) {
       const hrs = toInt(body.minimum_hours);
-      if (!Number.isInteger(hrs) || hrs < 1 || hrs > BOOKING_CONFIG.MAX_HOURS) {
-        throw new ServiceError(`minimum_hours must be between 1 and ${BOOKING_CONFIG.MAX_HOURS}.`);
+      if (!Number.isInteger(hrs) || hrs < BOOKING_CONFIG.MIN_HOURS || hrs > BOOKING_CONFIG.MAX_HOURS) {
+        throw new ServiceError(`Minimum hours must be between ${BOOKING_CONFIG.MIN_HOURS} and ${BOOKING_CONFIG.MAX_HOURS}.`);
       }
       updates.minimumHours = hrs;
     }

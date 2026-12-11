@@ -14,7 +14,8 @@ const DROPDOWN_TYPES = {
   CONSTITUTION: 12,
   NATURE_OF_BUSINESS: 13,
   STATE: 14,
-  BREAKDOWN_TYPE: 15
+  BREAKDOWN_TYPE: 15,
+  OPERATOR_CATEGORY: 16
 };
 
 // Labels shown in Admin > Settings
@@ -33,7 +34,8 @@ const DROPDOWN_TYPE_LABELS = {
   12: 'Constitution',
   13: 'Nature of Business',
   14: 'State',
-  15: 'Breakdown Type'
+  15: 'Breakdown Type',
+  16: 'Operator Category (vehicles)'
 };
 
 module.exports = { DROPDOWN_TYPES, DROPDOWN_TYPE_LABELS };

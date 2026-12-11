@@ -148,6 +148,7 @@ module.exports = (sequelize) => {
     operatorType: { type: DataTypes.INTEGER, allowNull: true, field: 'operator_type', comment: 'Static dropdown ID (type 10)' },
     operatorLicenseFront: { type: DataTypes.STRING, allowNull: true, field: 'operator_license_front' },
     operatorLicenseBack: { type: DataTypes.STRING, allowNull: true, field: 'operator_license_back' },
+    operatorCategories: { type: DataTypes.JSONB, allowNull: false, defaultValue: [], field: 'operator_categories', comment: 'Static dropdown ids (type 16)' },
     voterIdFile: { type: DataTypes.STRING, allowNull: true, field: 'voter_id_file' },
     aadharCardFile: { type: DataTypes.STRING, allowNull: true, field: 'aadhar_card_file' },
     panCardFile: { type: DataTypes.STRING, allowNull: true, field: 'pan_card_file' },

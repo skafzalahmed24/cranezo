@@ -317,7 +317,6 @@ class JobService {
   documentStatus(u) {
     const docs = [
       { key: 'operator_license', uploaded: !!u.operatorLicenseFront, status: u.operatorLicenseStatus },
-      { key: 'voter_id', uploaded: !!u.voterIdFile, status: u.voterIdStatus },
       { key: 'aadhar_card', uploaded: !!u.aadharCardFile, status: u.aadharStatus },
       { key: 'pan_card', uploaded: !!u.panCardFile, status: u.panStatus },
       { key: 'other_documents', uploaded: !!u.otherDocumentFile, status: u.otherDocumentStatus }
@@ -336,7 +335,7 @@ class JobService {
 
   async home(operatorId) {
     const user = await User.findByPk(operatorId, {
-      attributes: ['id', 'fullName', 'isOnline', 'monthlySalary', 'operatorLicenseFront', 'operatorLicenseStatus', 'voterIdFile', 'voterIdStatus', 'aadharCardFile', 'aadharStatus',
+      attributes: ['id', 'fullName', 'isOnline', 'monthlySalary', 'operatorLicenseFront', 'operatorLicenseStatus', 'aadharCardFile', 'aadharStatus',
         'panCardFile', 'panStatus', 'otherDocumentFile', 'otherDocumentStatus', 'profileImage']
     });
     if (!user) throw new ServiceError('User not found.', 404);

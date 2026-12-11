@@ -1,4 +1,5 @@
 const { Op } = require('sequelize');
+const { withoutDeletedCranes } = require('./deletedCranes');
 const { Booking, Crane, JobPhoto, JobIssue, StaticDropdown, User } = require('../models');
 const { BOOKING_STATUS, BOOKING_STATUS_LABELS, BOOKING_CONFIG } = require('../constants/booking');
 const { JOB_CONFIG, STAGE_LABELS, jobStage, timers, progressSteps, waitingSecondsNow, workingSecondsNow } = require('../constants/job');
@@ -130,7 +131,7 @@ class OwnerJobService {
     await bookingService.expireStaleRequests();
     const rows = await Booking.findAll({
       attributes: ['status', [Booking.sequelize.fn('COUNT', Booking.sequelize.col('id')), 'n']],
-      where: { ownerId },
+      where: { ownerId, ...withoutDeletedCranes() },
       group: ['status'],
       raw: true
     });
@@ -210,7 +211,7 @@ class OwnerJobService {
     const oldestFirst = String(input.sort || 'newest').toLowerCase() === 'oldest';
 
     const { rows, count } = await Booking.findAndCountAll({
-      where: { ownerId, status: { [Op.in]: def.statuses } },
+      where: { ownerId, status: { [Op.in]: def.statuses }, ...withoutDeletedCranes() },
       include: H.bookingInclude,
       distinct: true,
       limit: range.limit,
@@ -269,6 +270,8 @@ class OwnerJobService {
     const typeName = b.craneTypeInfo ? b.craneTypeInfo.dropdownName : null;
     const capName = b.capacityInfo ? b.capacityInfo.dropdownName : null;
 
+    // required here because the two services use each other
+    const invoice = await require('./customerJob.service').customerJobService.invoice(b.id);
     return {
       ...base,
       accepted_at: H.iso(b.acceptedAt),
@@ -378,8 +381,9 @@ class OwnerJobService {
       },
       can_view_live_location: [BOOKING_STATUS.CONFIRMED, BOOKING_STATUS.EN_ROUTE, BOOKING_STATUS.IN_PROGRESS].includes(b.status),
       can_view_evidence: completed || photos.length > 0,
-      // invoices (PDF) are not generated yet
-      can_download_invoice: false,
+      // the app makes the PDF from this; only for a completed, fully paid job
+      can_download_invoice: !!invoice,
+      invoice,
       created_at: H.iso(b.createdAt)
     };
   }
@@ -511,7 +515,7 @@ class OwnerJobService {
   // ---------------------------------------------------------------- Earnings
 
   async completedRows(ownerId, since = null) {
-    const where = { ownerId, status: BOOKING_STATUS.COMPLETED, completedAt: { [Op.ne]: null } };
+    const where = { ownerId, status: BOOKING_STATUS.COMPLETED, completedAt: { [Op.ne]: null }, ...withoutDeletedCranes() };
     if (since) where.completedAt = { [Op.gte]: since };
     return Booking.findAll({
       where,
@@ -597,7 +601,7 @@ class OwnerJobService {
     if (period === 'today') since = startOfDay(now);
     else if (period === '6m') since = new Date(now.getTime() - 183 * DAY_MS);
     else if (period === '1y') since = new Date(now.getTime() - 365 * DAY_MS);
-    const where = { ownerId, status: BOOKING_STATUS.COMPLETED, completedAt: since ? { [Op.gte]: since } : { [Op.ne]: null } };
+    const where = { ownerId, status: BOOKING_STATUS.COMPLETED, completedAt: since ? { [Op.gte]: since } : { [Op.ne]: null }, ...withoutDeletedCranes() };
     const rows = await Booking.findAll({
       where,
       attributes: ['id', 'bookingCode', 'finalAmount', 'totalAmount', 'extraAmount', 'charges', 'gstPercent', 'distanceKm', 'platformFeePercent', 'platformFeeAmount',
@@ -705,7 +709,7 @@ class OwnerJobService {
     const range = parseRange(input);
     if (range.error) throw new ServiceError(range.error);
     const { rows, count } = await Booking.findAndCountAll({
-      where: { ownerId, status: BOOKING_STATUS.COMPLETED },
+      where: { ownerId, status: BOOKING_STATUS.COMPLETED, ...withoutDeletedCranes() },
       include: H.bookingInclude,
       distinct: true,
       limit: range.limit,

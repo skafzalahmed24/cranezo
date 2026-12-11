@@ -16,7 +16,7 @@ export const toDiscounts = (rows) => rows
 
 /** "Book longer, pay less": the owner adds a discount from a number of hours and sees the price the customer gets */
 export function HourDiscounts({ rate, minimumHours, rows, onChange }) {
-  const min = Math.max(2, Number(minimumHours) || 4);
+  const min = Math.max(8, Number(minimumHours) || 8);
   const hourly = Number(rate) || 0;
   const tiers = toDiscounts(rows);
   const change = (i, patch) => onChange(rows.map((r, j) => (j === i ? { ...r, ...patch } : r)));

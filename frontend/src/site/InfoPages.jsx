@@ -86,7 +86,7 @@ export const AboutPage = ({ onNavigate }) => (
               <small>10T to 1000T+ fleet range</small>
             </div>
             <div>
-              <b>3 Languages</b>
+              <b>6 Languages</b>
               <small>English · हिन्दी · తెలుగు</small>
             </div>
             <div>
@@ -175,7 +175,7 @@ export const AboutPage = ({ onNavigate }) => (
           <ul className="cz-check-list">
             <li><i className="fa-solid fa-circle-check" aria-hidden="true" /><span><b>Fleet Papers Reviewed:</b> Registration Certificate (RC), fitness, and crane insurance checked before listing.</span></li>
             <li><i className="fa-solid fa-circle-check" aria-hidden="true" /><span><b>Operator Credentials:</b> Valid Heavy Motor Vehicle (HMV) driving licence and government ID verified by our team.</span></li>
-            <li><i className="fa-solid fa-circle-check" aria-hidden="true" /><span><b>Multilingual Safety Checklists:</b> Operators read safety &amp; operating procedures in English, Hindi, or Telugu.</span></li>
+            <li><i className="fa-solid fa-circle-check" aria-hidden="true" /><span><b>Multilingual Safety Checklists:</b> Operators read safety &amp; operating procedures in their own language.</span></li>
             <li><i className="fa-solid fa-circle-check" aria-hidden="true" /><span><b>Digital Audit Trail:</b> Every arrival, setup, completion OTP, and payment receipt is logged securely.</span></li>
           </ul>
         </div>

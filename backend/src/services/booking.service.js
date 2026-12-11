@@ -439,7 +439,7 @@ class BookingService {
     }));
     return {
       crane_types: list(DROPDOWN_TYPES.CRANE_TYPE),
-      capacities: list(DROPDOWN_TYPES.CRANE_CAPACITY),
+      capacities: list(DROPDOWN_TYPES.CRANE_CAPACITY).sort(require('./capacity').byTons('name')),
       start_types: [
         { id: 'now', name: 'Now', description: 'Get a crane as soon as possible.' },
         { id: 'scheduled', name: 'Schedule for later', description: 'Pick a date and time that works for you.' }
@@ -832,7 +832,7 @@ class BookingService {
     const range = parseRange(input);
     if (range.error) throw new ServiceError(range.error);
 
-    const where = { ownerId };
+    const where = { ownerId, ...require('./deletedCranes').withoutDeletedCranes() };
     const status = toInt(input.status);
     if (status !== null) {
       if (Number.isNaN(status) || !BOOKING_STATUS_LABELS[status]) throw new ServiceError('status is not valid.');

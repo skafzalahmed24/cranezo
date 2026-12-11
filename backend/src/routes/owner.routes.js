@@ -72,6 +72,12 @@ router.post('/staff/create', ownerOnly, ownerStaff.create);
 router.post('/staff/update', ownerOnly, ownerStaff.update);
 router.post('/staff/remove', ownerOnly, ownerStaff.remove);
 
+// Ask the super admin to delete a crane, move it to another owner, or something else
+const craneChange = require('../controllers/craneChange.controller');
+router.post('/cranes/change-requests/find-owner', ownerOnly, craneChange.findNewOwner);
+router.post('/cranes/change-requests/create', ownerOnly, craneChange.create);
+router.post('/cranes/change-requests/list', ownerOnly, craneChange.listMine);
+
 // Crane management (Crane Owner)
 router.post('/cranes/form-options', ownerOnly, craneController.getFormOptions);
 router.post('/operators', ownerOnly, craneController.listOperators);

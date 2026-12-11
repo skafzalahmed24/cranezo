@@ -43,7 +43,7 @@ const HIGHLIGHTS = [
   { icon: CalendarClock, title: 'Daily, monthly or per job', text: 'Operators can be paid per job or a fixed monthly salary. Customers book by the hour, day or month.' },
   { icon: MapPin, title: 'Live tracking', text: 'The customer watches the crane arrive on the map, so there are fewer calls and no confusion.' },
   { icon: ShieldCheck, title: 'Verified and safe', text: 'Cranes and operators are checked before they work, and every operator reads the safety rules in their own language.' },
-  { icon: Languages, title: 'In your language', text: 'The Cranezo app works in English, Hindi and Telugu.' },
+  { icon: Languages, title: 'In your language', text: 'The Cranezo app works in English, Hindi, Telugu, Tamil, Kannada and Malayalam.' },
 ];
 
 const empty = {

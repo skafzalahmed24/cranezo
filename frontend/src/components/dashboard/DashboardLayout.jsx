@@ -14,6 +14,7 @@ import Leads from './Leads';
 import UserDetails from './UserDetails';
 import CraneDetails from './CraneDetails';
 import CraneApprovals from './CraneApprovals';
+import CraneChangeRequests from './CraneChangeRequests';
 import DirectoryList from './DirectoryList';
 import MemberDetails from './MemberDetails';
 import CraneDetailsLive from './CraneDetailsLive';
@@ -244,6 +245,7 @@ export const DashboardLayout = ({ userSession, onLogout }) => {
           {activeView === 'leads' && <Leads />}
 
           {activeView === 'crane-approvals' && <CraneApprovals onReviewed={refreshBadges} />}
+          {activeView === 'crane-change-requests' && <CraneChangeRequests onReviewed={refreshBadges} />}
 
           {activeView === 'settings' && <SettingsDropdowns />}
 

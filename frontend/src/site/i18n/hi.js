@@ -36,7 +36,7 @@ Pick a date|तारीख़ चुनें
 Find a Crane|क्रेन खोजें
 Crane Categories|क्रेन श्रेणियाँ
 Verified Operators|जाँचे हुए ऑपरेटर
-EN · HI · TE Languages|EN · HI · TE भाषाएँ
+6 App Languages|ऐप में 6 भाषाएँ
 Live GPS|लाइव GPS
 Real-Time Tracking|रियल-टाइम ट्रैकिंग
 Our Services|हमारी सेवाएँ
@@ -124,12 +124,12 @@ Receive dispatched jobs, navigate to sites, and track every payout.|काम �
 Get direct job assignments from your fleet owner|अपने मालिक से सीधे काम पाएँ
 Turn-by-turn site navigation & step-by-step check-in|साइट तक रास्ता और कदम-दर-कदम चेक-इन
 Keep HMV licence, safety checklists & ID verified|HMV लाइसेंस, सुरक्षा सूची और पहचान पत्र जाँचे हुए रखें
-Multilingual app in English, Hindi & Telugu|अंग्रेज़ी, हिंदी और तेलुगु में ऐप
+App in 6 languages, including Hindi & Telugu|हिंदी और तेलुगु समेत 6 भाषाओं में ऐप
 Apply as Operator|ऑपरेटर के लिए आवेदन करें
 On the Go|चलते-फिरते
 Book Anytime,|कभी भी,
 Anywhere|कहीं भी बुक करें
-Our mobile app makes crane booking faster and clearer—from live GPS tracking to digital receipts in English, Hindi, or Telugu.|हमारा ऐप क्रेन बुकिंग को तेज़ और आसान बनाता है — लाइव GPS ट्रैकिंग से डिजिटल रसीद तक, अंग्रेज़ी, हिंदी या तेलुगु में।
+Our mobile app makes crane booking faster and clearer—from live GPS tracking to digital receipts in your own language.|हमारा ऐप क्रेन बुकिंग को तेज़ और आसान बनाता है — लाइव GPS ट्रैकिंग से डिजिटल रसीद तक, आपकी अपनी भाषा में।
 Partner Registration|पार्टनर पंजीकरण
 Instant Booking|तुरंत बुकिंग
 Request nearby verified cranes in seconds|कुछ सेकंड में पास की जाँची हुई क्रेन मँगाएँ
@@ -139,7 +139,7 @@ OTP Job Closure|OTP से काम बंद
 Confirm completion safely with a 4-digit code|4 अंकों के कोड से काम पूरा होने की पुष्टि करें
 Easy Payments|आसान भुगतान
 Pay via UPI, card or net banking with receipts|UPI, कार्ड या नेट बैंकिंग से भुगतान, रसीद के साथ
-Support in EN · HI · TE|EN · HI · TE में सहायता
+Available in 6 languages|6 भाषाओं में उपलब्ध
 FAQ|सवाल-जवाब
 Frequently Asked Questions|अक्सर पूछे जाने वाले सवाल
 Frequently asked questions|अक्सर पूछे जाने वाले सवाल
@@ -154,7 +154,7 @@ Yes. Operators upload their licence and ID, and our team verifies them before th
 Can I book a crane for a later date?|क्या बाद की तारीख़ के लिए क्रेन बुक कर सकते हैं?
 Yes. Choose "Now" for an urgent job, or pick a date and time for later.|हाँ। तुरंत काम के लिए "अभी" चुनें, या बाद की तारीख़ और समय चुनें।
 Which languages does the app support?|ऐप किन भाषाओं में है?
-English, Hindi and Telugu. You can change the language any time in the app.|अंग्रेज़ी, हिंदी और तेलुगु। आप ऐप में कभी भी भाषा बदल सकते हैं।
+English, Hindi, Telugu, Tamil, Kannada and Malayalam. You can change the language any time in the app.|अंग्रेज़ी, हिंदी, तेलुगु, तमिल, कन्नड़ और मलयालम। आप ऐप में कभी भी भाषा बदल सकते हैं।
 Need help with a booking?|बुकिंग में मदद चाहिए?
 Call +91|कॉल करें +91
 Contact us|हमसे संपर्क करें
@@ -238,7 +238,7 @@ Traditionally, hiring a crane means a chain of uncertain phone calls—who has o
 Cranezo puts the entire workflow in one place. You select the crane type, pin your site, and send one request that reaches verified owners nearby simultaneously. Pricing, live map tracking, OTP completion, and GST receipts stay clear from start to finish.|Cranezo में सब कुछ एक जगह है। क्रेन का प्रकार चुनें, साइट का स्थान लगाएँ और एक अनुरोध भेजें जो पास के सभी जाँचे हुए मालिकों तक एक साथ पहुँचता है। कीमत, लाइव ट्रैकिंग, OTP और GST रसीद शुरू से आख़िर तक साफ़ रहते हैं।
 7 Types|7 प्रकार
 10T to 1000T+ fleet range|10T से 1000T+ तक की क्रेन
-3 Languages|3 भाषाएँ
+6 Languages|6 भाषाएँ
 Yard-to-site tracking|यार्ड से साइट तक ट्रैकिंग
 Ecosystem|हमारा नेटवर्क
 One connected platform for every role on site|साइट के हर व्यक्ति के लिए एक प्लेटफ़ॉर्म
@@ -268,7 +268,7 @@ Registration Certificate (RC), fitness, and crane insurance checked before listi
 Operator Credentials:|ऑपरेटर के दस्तावेज़:
 Valid Heavy Motor Vehicle (HMV) driving licence and government ID verified by our team.|हमारी टीम वैध HMV ड्राइविंग लाइसेंस और सरकारी पहचान पत्र जाँचती है।
 Multilingual Safety Checklists:|कई भाषाओं में सुरक्षा सूची:
-Operators read safety & operating procedures in English, Hindi, or Telugu.|ऑपरेटर सुरक्षा के नियम अंग्रेज़ी, हिंदी या तेलुगु में पढ़ते हैं।
+Operators read safety & operating procedures in their own language.|ऑपरेटर सुरक्षा के नियम अपनी भाषा में पढ़ते हैं।
 Digital Audit Trail:|डिजिटल रिकॉर्ड:
 Every arrival, setup, completion OTP, and payment receipt is logged securely.|हर आगमन, सेटअप, OTP और भुगतान रसीद सुरक्षित दर्ज होती है।
 Download the Cranezo app or write to our team for fleet onboarding.|Cranezo ऐप डाउनलोड करें या क्रेन जोड़ने के लिए हमारी टीम को लिखें।
@@ -351,7 +351,7 @@ The customer watches the crane arrive on the map, so there are fewer calls and n
 Verified and safe|जाँचा हुआ और सुरक्षित
 Cranes and operators are checked before they work, and every operator reads the safety rules in their own language.|काम से पहले क्रेन और ऑपरेटर की जाँच होती है, और हर ऑपरेटर अपनी भाषा में सुरक्षा नियम पढ़ता है।
 In your language|आपकी भाषा में
-The Cranezo app works in English, Hindi and Telugu.|Cranezo ऐप अंग्रेज़ी, हिंदी और तेलुगु में चलता है।
+The Cranezo app works in English, Hindi, Telugu, Tamil, Kannada and Malayalam.|Cranezo ऐप अंग्रेज़ी, हिंदी, तेलुगु, तमिल, कन्नड़ और मलयालम में चलता है।
 How it works|यह कैसे काम करता है
 Three simple steps|तीन आसान कदम
 Fill the short form|छोटा फ़ॉर्म भरें

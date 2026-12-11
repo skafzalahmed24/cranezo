@@ -216,5 +216,5 @@ export const FAQ = [
   { q: 'Do I have to pay in advance?', a: 'Once an owner accepts, you pay a small advance online to confirm the booking. You pay the rest after the job is done.' },
   { q: 'Are the operators trained and checked?', a: 'Yes. Operators upload their licence and ID, and our team verifies them before they can take any job.' },
   { q: 'Can I book a crane for a later date?', a: 'Yes. Choose "Now" for an urgent job, or pick a date and time for later.' },
-  { q: 'Which languages does the app support?', a: 'English, Hindi and Telugu. You can change the language any time in the app.' },
+  { q: 'Which languages does the app support?', a: 'English, Hindi, Telugu, Tamil, Kannada and Malayalam. You can change the language any time in the app.' },
 ];

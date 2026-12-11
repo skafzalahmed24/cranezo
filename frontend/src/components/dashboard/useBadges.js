@@ -32,6 +32,7 @@ export const useBadges = (permissions, view) => {
         put('operator-conduct', of('operators_attention'));
       }),
       when('crane-approvals', '/admin/cranes/summary', (data) => put('crane-approvals', data.under_review)),
+      when('crane-change-requests', '/admin/crane-change-requests', (data) => put('crane-change-requests', data.waiting)),
       when('support', '/admin/support/tickets/summary', (data) => put('support', data.needs_attention, data.emergency_open > 0)),
       when('leads', '/admin/leads/summary', (data) => put('leads', data.new)),
       when('settlements', '/admin/finance/settlements/balances', (data) => put('settlements', data.totals.owners)),

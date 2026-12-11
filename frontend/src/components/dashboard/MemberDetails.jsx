@@ -291,6 +291,7 @@ export const MemberDetails = ({ userId, onBack, onSelectCrane }) => {
               <Facts items={[
                 ['Experience', m.years_of_experience],
                 ['License No.', m.operator_license_number],
+                ['Can drive', m.categories?.length ? m.categories.map((c) => c.name).join(', ') : 'Not told yet'],
                 ['Assigned Crane', m.assigned_cranes.length ? m.assigned_cranes.map((c) => `${c.capacity_name || ''} ${c.crane_type_name || ''}`.trim()).join(', ') : 'Not assigned'],
               ]} />
             )}
@@ -444,6 +445,7 @@ export const MemberDetails = ({ userId, onBack, onSelectCrane }) => {
                     <Section title="License Information" icon={FileText}>
                       <InfoRows items={[
                         ['Operator Type', m.operator_type_name],
+                        ['Can drive', m.categories?.length ? m.categories.map((c) => c.name).join(', ') : null],
                         ['License Number', m.operator_license_number],
                         ['Expiry Date', date(m.license_expiry_date)],
                         ['License Status', m.license_expired === null ? '-' : m.license_expired ? 'Expired' : 'Valid'],

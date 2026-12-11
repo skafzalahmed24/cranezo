@@ -53,7 +53,7 @@ async function applyOperatorProfile(user, input) {
     ['operator_type', 'operator_type'],
     ['operator_license_front', 'operator_license_front'],
     ['operator_license_back', 'operator_license_back'],
-    ['voter_id_file', 'voter_id_file']
+    ['aadhar_card_file', 'aadhar_card_file']
   ]);
 
   const licenseNumber = text(input.operator_license_number).toUpperCase();
@@ -90,9 +90,11 @@ async function applyOperatorProfile(user, input) {
   user.ownerId = ownerAccountId; // cleared when switching back to an individual operator
   user.operatorLicenseFront = input.operator_license_front;
   user.operatorLicenseBack = input.operator_license_back;
-  if (user.voterIdFile !== input.voter_id_file) user.voterIdStatus = 0;
-  user.voterIdFile = input.voter_id_file;
-  if (input.aadhar_card_file !== undefined) user.aadharCardFile = input.aadhar_card_file || null;
+  if (user.aadharCardFile !== input.aadhar_card_file) user.aadharStatus = 0;
+  user.aadharCardFile = input.aadhar_card_file;
+  if (input.operator_categories !== undefined) {
+    user.operatorCategories = await require('./operatorCategories').cleanCategories(input.operator_categories, (m) => { throw new Error(m); });
+  }
   if (input.pan_card_file !== undefined) user.panCardFile = input.pan_card_file || null;
   if (input.other_document_file !== undefined) user.otherDocumentFile = input.other_document_file || null;
 }

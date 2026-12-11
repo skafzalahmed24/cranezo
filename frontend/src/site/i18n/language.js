@@ -1,6 +1,6 @@
-// English / Hindi for the public website only (the admin panel and owner portal stay in English).
-// The pages are written in English; in Hindi every piece of text found in the dictionary is swapped on screen,
-// and swapped back when the visitor returns to English.
+// Languages of the public website only (the admin panel and owner portal stay in English).
+// The pages are written in English; in another language every piece of text found in the dictionary is swapped
+// on screen, and swapped back when the visitor returns to English.
 import { useEffect, useSyncExternalStore } from 'react';
 import { HI, HI_PATTERNS } from './hi';
 import { HI_DETAILS } from './hiServices';
@@ -18,17 +18,36 @@ for (const [id, en] of Object.entries(CRANE_DETAILS)) {
   en.faq.forEach((f, i) => { pair(f.q, hi.faq[i]?.[0]); pair(f.a, hi.faq[i]?.[1]); });
 }
 
+export const LANGUAGES = [
+  ['en', 'English'], ['hi', 'हिंदी'], ['ta', 'தமிழ்'], ['kn', 'ಕನ್ನಡ'], ['ml', 'മലയാളം'],
+];
+
+// Hindi comes with the page; the others are downloaded only when someone picks them
+const DICTIONARIES = { hi: { lines: HI, patterns: HI_PATTERNS } };
+const LOADERS = { ta: () => import('./ta'), kn: () => import('./kn'), ml: () => import('./ml') };
+
 const KEY = 'cranezo_lang';
 const listeners = new Set();
-let current = (() => {
-  try { return localStorage.getItem(KEY) === 'hi' ? 'hi' : 'en'; } catch (e) { return 'en'; }
-})();
+let current = 'en';
+let wanted = 'en';
 
-export function setLanguage(lang) {
-  current = lang === 'hi' ? 'hi' : 'en';
-  try { localStorage.setItem(KEY, current); } catch (e) { /* private browsing: keep it for this visit */ }
+function show(lang) {
+  current = lang;
   listeners.forEach((l) => l());
 }
+
+export function setLanguage(lang) {
+  wanted = LANGUAGES.some(([code]) => code === lang) ? lang : 'en';
+  try { localStorage.setItem(KEY, wanted); } catch (e) { /* private browsing: keep it for this visit */ }
+  if (wanted === 'en' || DICTIONARIES[wanted]) { show(wanted); return; }
+  const code = wanted;
+  LOADERS[code]().then((dictionary) => {
+    DICTIONARIES[code] = dictionary;
+    if (wanted === code) show(code);
+  }).catch(() => { /* offline: the page stays as it is */ });
+}
+
+try { setLanguage(localStorage.getItem(KEY) || 'en'); } catch (e) { /* no storage: English */ }
 
 const subscribe = (l) => {
   listeners.add(l);
@@ -36,13 +55,17 @@ const subscribe = (l) => {
 };
 export const useLanguage = () => useSyncExternalStore(subscribe, () => current);
 
-/** Hindi for one piece of text, or null when there is none */
-export function toHindi(text) {
+/** The large home page heading in a downloaded language */
+export const headlineFor = (lang) => DICTIONARIES[lang]?.headline;
+
+/** One piece of text in the chosen language, or null when there is no translation */
+export function translate(text, lang) {
   const key = text.replace(/\s+/g, ' ').trim();
-  if (!key) return null;
-  let found = HI.get(key);
+  const dictionary = DICTIONARIES[lang];
+  if (!key || !dictionary) return null;
+  let found = dictionary.lines.get(key);
   if (!found) {
-    for (const [pattern, make] of HI_PATTERNS) {
+    for (const [pattern, make] of dictionary.patterns) {
       const m = key.match(pattern);
       if (m) { found = make(m); break; }
     }
@@ -54,30 +77,30 @@ export function toHindi(text) {
 
 const ATTRIBUTES = ['placeholder', 'aria-label'];
 
-/** While Hindi is chosen, keeps everything inside [ref] translated, including text that appears later */
+/** While a language other than English is chosen, keeps everything inside [ref] translated, including text that appears later */
 export function useTranslatedPage(ref) {
   const lang = useLanguage();
   useEffect(() => {
     const root = ref.current;
-    if (!root || lang !== 'hi') return undefined;
-    document.documentElement.lang = 'hi';
-    const texts = new Map(); // text node -> { english, hindi }
-    const attrs = []; // [element, name, english, hindi]
+    if (!root || lang === 'en') return undefined;
+    document.documentElement.lang = lang;
+    const texts = new Map(); // text node -> { english, shown }
+    const attrs = []; // [element, name, english, shown]
 
     const text = (node) => {
       // legal documents come from the server and stay as written
       if (node.parentElement?.closest('.cz-legal-body')) return;
-      const hindi = toHindi(node.nodeValue);
-      if (!hindi || hindi === node.nodeValue) return;
-      texts.set(node, { english: node.nodeValue, hindi });
-      node.nodeValue = hindi;
+      const shown = translate(node.nodeValue, lang);
+      if (!shown || shown === node.nodeValue) return;
+      texts.set(node, { english: node.nodeValue, shown });
+      node.nodeValue = shown;
     };
     const attributes = (el) => ATTRIBUTES.forEach((name) => {
       const value = el.getAttribute(name);
-      const hindi = value && toHindi(value);
-      if (!hindi || hindi === value) return;
-      attrs.push([el, name, value, hindi]);
-      el.setAttribute(name, hindi);
+      const shown = value && translate(value, lang);
+      if (!shown || shown === value) return;
+      attrs.push([el, name, value, shown]);
+      el.setAttribute(name, shown);
     });
     const walk = (node) => {
       if (node.nodeType === Node.TEXT_NODE) { text(node); return; }
@@ -97,8 +120,8 @@ export function useTranslatedPage(ref) {
     return () => {
       watch.disconnect();
       document.documentElement.lang = 'en';
-      texts.forEach(({ english, hindi }, node) => { if (node.nodeValue === hindi) node.nodeValue = english; });
-      attrs.forEach(([el, name, english, hindi]) => { if (el.getAttribute(name) === hindi) el.setAttribute(name, english); });
+      texts.forEach(({ english, shown }, node) => { if (node.nodeValue === shown) node.nodeValue = english; });
+      attrs.forEach(([el, name, english, shown]) => { if (el.getAttribute(name) === shown) el.setAttribute(name, english); });
     };
   }, [ref, lang]);
 }

@@ -9,7 +9,7 @@ import faqLiftImg from '../assets/site/faq-lift.jpg';
 import appPhoneImg from '../assets/app-phone.webp';
 import operatorImg from '../assets/operator_avatar.jpg';
 import { CountUp, CraneShowcase, StepTimeline } from './HomeInteractive';
-import { useLanguage } from './i18n/language';
+import { useLanguage, headlineFor } from './i18n/language';
 import { SITE, CRANE_TYPES, PRICING_TIERS, FAQ, REGISTRATION_OPEN, OWNER_PORTAL_LINKS } from './siteConfig';
 
 const TODAY = toIso(new Date());
@@ -70,7 +70,7 @@ const ROLE_CARDS = [
       'Get direct job assignments from your fleet owner',
       'Turn-by-turn site navigation & step-by-step check-in',
       'Keep HMV licence, safety checklists & ID verified',
-      'Multilingual app in English, Hindi & Telugu',
+      'App in 6 languages, including Hindi & Telugu',
     ],
     ctaLabel: 'Apply as Operator',
     ctaPath: '/join',
@@ -79,7 +79,7 @@ const ROLE_CARDS = [
 
 export const HomePage = ({ onNavigate }) => {
   const lang = useLanguage();
-  const headline = HEADLINE[lang];
+  const headline = HEADLINE[lang] || headlineFor(lang) || HEADLINE.en;
   const [location, setLocation] = useState('');
   const [craneType, setCraneType] = useState(CRANE_TYPES[0].name);
   const [date, setDate] = useState('');
@@ -199,8 +199,8 @@ export const HomePage = ({ onNavigate }) => {
             <div className="cz-stat-item">
               <span className="cz-stat-ic"><i className="fa-solid fa-language" aria-hidden="true" /></span>
               <div>
-                <CountUp to={3} />
-                <small>EN · HI · TE Languages</small>
+                <CountUp to={6} />
+                <small>6 App Languages</small>
               </div>
             </div>
             <div className="cz-stat-item">
@@ -370,7 +370,7 @@ export const HomePage = ({ onNavigate }) => {
             <span className="cz-eyebrow-dash cz-eyebrow-dash-light">On the Go</span>
             <h2>Book Anytime, <br />Anywhere</h2>
             <p>
-              Our mobile app makes crane booking faster and clearer—from live GPS tracking to digital receipts in English, Hindi, or Telugu.
+              Our mobile app makes crane booking faster and clearer—from live GPS tracking to digital receipts in your own language.
             </p>
             <div className="cz-app-btns">
               <AppButton>Get on Google Play</AppButton>
@@ -421,7 +421,7 @@ export const HomePage = ({ onNavigate }) => {
             <img src={faqLiftImg} alt="Crane lifting heavy precast concrete beam safely on site" loading="lazy" />
             <div className="cz-faq-media-badge">
               <i className="fa-solid fa-headset" aria-hidden="true" />
-              <span>Support in EN · HI · TE</span>
+              <span>Available in 6 languages</span>
             </div>
           </div>
 
