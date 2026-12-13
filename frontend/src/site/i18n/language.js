@@ -19,12 +19,12 @@ for (const [id, en] of Object.entries(CRANE_DETAILS)) {
 }
 
 export const LANGUAGES = [
-  ['en', 'English'], ['hi', 'हिंदी'], ['ta', 'தமிழ்'], ['kn', 'ಕನ್ನಡ'], ['ml', 'മലയാളം'],
+  ['en', 'English'], ['hi', 'हिंदी'], ['te', 'తెలుగు'], ['ta', 'தமிழ்'], ['kn', 'ಕನ್ನಡ'], ['ml', 'മലയാളം'],
 ];
 
 // Hindi comes with the page; the others are downloaded only when someone picks them
 const DICTIONARIES = { hi: { lines: HI, patterns: HI_PATTERNS } };
-const LOADERS = { ta: () => import('./ta'), kn: () => import('./kn'), ml: () => import('./ml') };
+const LOADERS = { te: () => import('./te'), ta: () => import('./ta'), kn: () => import('./kn'), ml: () => import('./ml') };
 
 const KEY = 'cranezo_lang';
 const listeners = new Set();
