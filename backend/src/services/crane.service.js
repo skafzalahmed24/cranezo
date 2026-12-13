@@ -469,9 +469,9 @@ class CraneService {
     const hourlyRate = Number(body.hourly_rate);
     if (!Number.isFinite(hourlyRate) || hourlyRate <= 0) throw new ServiceError('hourly_rate must be greater than 0.');
     await assertMinimumRate(craneType, capacity, hourlyRate);
-    const minimumHours = body.minimum_hours === undefined || body.minimum_hours === '' ? BOOKING_CONFIG.MIN_HOURS : toInt(body.minimum_hours);
-    if (!Number.isInteger(minimumHours) || minimumHours < BOOKING_CONFIG.MIN_HOURS || minimumHours > BOOKING_CONFIG.MAX_HOURS) {
-      throw new ServiceError(`Minimum hours must be between ${BOOKING_CONFIG.MIN_HOURS} and ${BOOKING_CONFIG.MAX_HOURS}.`);
+    const minimumHours = body.minimum_hours === undefined || body.minimum_hours === '' ? 4 : toInt(body.minimum_hours);
+    if (!Number.isInteger(minimumHours) || minimumHours < 1 || minimumHours > BOOKING_CONFIG.MAX_HOURS) {
+      throw new ServiceError(`Minimum hours must be between 1 and ${BOOKING_CONFIG.MAX_HOURS}.`);
     }
 
     const hourDiscounts = await checkedDiscounts(body.hour_discounts, { craneType, capacity, hourlyRate, minimumHours });
@@ -613,8 +613,8 @@ class CraneService {
     }
     if (body.minimum_hours !== undefined) {
       const hrs = toInt(body.minimum_hours);
-      if (!Number.isInteger(hrs) || hrs < BOOKING_CONFIG.MIN_HOURS || hrs > BOOKING_CONFIG.MAX_HOURS) {
-        throw new ServiceError(`Minimum hours must be between ${BOOKING_CONFIG.MIN_HOURS} and ${BOOKING_CONFIG.MAX_HOURS}.`);
+      if (!Number.isInteger(hrs) || hrs < 1 || hrs > BOOKING_CONFIG.MAX_HOURS) {
+        throw new ServiceError(`Minimum hours must be between 1 and ${BOOKING_CONFIG.MAX_HOURS}.`);
       }
       updates.minimumHours = hrs;
     }

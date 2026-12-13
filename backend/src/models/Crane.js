@@ -15,7 +15,7 @@ module.exports = (sequelize) => {
     latitude: { type: DataTypes.DECIMAL(10, 7), allowNull: true },
     longitude: { type: DataTypes.DECIMAL(10, 7), allowNull: true },
     hourlyRate: { type: DataTypes.DECIMAL(12, 2), allowNull: false, field: 'hourly_rate' },
-    minimumHours: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 8, field: 'minimum_hours' },
+    minimumHours: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 4, field: 'minimum_hours' },
     hourDiscounts: { type: DataTypes.JSONB, allowNull: false, defaultValue: [], field: 'hour_discounts', comment: 'See services/hourPricing.js' },
     operatorId: { type: DataTypes.UUID, allowNull: true, field: 'operator_id' },
     availabilityStatus: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0, field: 'availability_status', comment: '0 available, 1 not available' },

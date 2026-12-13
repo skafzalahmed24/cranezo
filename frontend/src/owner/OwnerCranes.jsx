@@ -7,7 +7,7 @@ import { CraneChangeDialog } from './CraneChangeDialog';
 
 const emptyForm = {
   crane_type: '', capacity_tons: '', fuel_type: '', model_name: '', registration_number: '', location: '',
-  latitude: '', longitude: '', hourly_rate: '', minimum_hours: '8', operator_id: '', description: '',
+  latitude: '', longitude: '', hourly_rate: '', minimum_hours: '4', operator_id: '', description: '',
 };
 
 const imgUrl = (p) => (p ? (/^https?:/.test(p) ? p : `${API_BASE}${p}`) : '');
@@ -82,7 +82,7 @@ export function OwnerCranes() {
         crane_type: Number(form.crane_type), capacity_tons: Number(form.capacity_tons), fuel_type: form.fuel_type ? Number(form.fuel_type) : undefined,
         model_name: form.model_name || undefined, registration_number: form.registration_number, location: form.location,
         latitude: Number(form.latitude), longitude: Number(form.longitude), hourly_rate: Number(form.hourly_rate),
-        minimum_hours: Number(form.minimum_hours || 8), operator_id: form.operator_id || undefined, description: form.description || undefined,
+        minimum_hours: Number(form.minimum_hours || 4), operator_id: form.operator_id || undefined, description: form.description || undefined,
         hour_discounts: toDiscounts(discounts),
         photos, documents,
       });
@@ -100,8 +100,8 @@ export function OwnerCranes() {
     }
   };
 
-  const minHours = Number(form.minimum_hours || 8);
-  const ready = form.crane_type && Number(form.capacity_tons) > 0 && minHours >= 8 && minHours <= 12 && form.registration_number && form.location && form.latitude && form.longitude && Number(form.hourly_rate) > 0 && photos.length > 0;
+  const minHours = Number(form.minimum_hours || 4);
+  const ready = form.crane_type && Number(form.capacity_tons) > 0 && minHours >= 1 && minHours <= 12 && form.registration_number && form.location && form.latitude && form.longitude && Number(form.hourly_rate) > 0 && photos.length > 0;
 
   return (
     <>
@@ -127,7 +127,7 @@ export function OwnerCranes() {
               <label>Model<input value={form.model_name} onChange={(e) => set({ model_name: e.target.value })} /></label>
               <label>Registration number<input value={form.registration_number} onChange={(e) => set({ registration_number: e.target.value.toUpperCase() })} /></label>
               <label>Rate per hour (₹)<input inputMode="decimal" value={form.hourly_rate} onChange={(e) => set({ hourly_rate: e.target.value.replace(/[^\d.]/g, '') })} /></label>
-              <label>Minimum hours (8 hour shift, up to 12)<input inputMode="numeric" value={form.minimum_hours} onChange={(e) => set({ minimum_hours: e.target.value.replace(/\D/g, '') })} /></label>
+              <label>Minimum hours<input inputMode="numeric" value={form.minimum_hours} onChange={(e) => set({ minimum_hours: e.target.value.replace(/\D/g, '') })} /></label>
               <HourDiscounts rate={form.hourly_rate} minimumHours={form.minimum_hours} rows={discounts} onChange={setDiscounts} />
               <label>Operator (optional)<select value={form.operator_id} onChange={(e) => set({ operator_id: e.target.value })}><option value="">None for now</option>{options.operators.map((o) => <option key={o.id} value={o.id}>{o.full_name} ({o.member_id})</option>)}</select></label>
               <label className="wide">Where the crane stands (address)<input value={form.location} onChange={(e) => set({ location: e.target.value })} /></label>
