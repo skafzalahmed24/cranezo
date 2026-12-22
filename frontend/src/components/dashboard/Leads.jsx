@@ -78,6 +78,7 @@ const Leads = () => {
 
   const detailRows = (l) => {
     const a = l.answers || {};
+    if (l.kind === 'delete') return [['Request', 'Delete my Cranezo account and data'], ['Next step', 'Verify the number by OTP, then delete the account']];
     if (l.kind === 'owner') {
       return [
         ['Yard and areas', l.city],
@@ -98,6 +99,7 @@ const Leads = () => {
 
   const summaryOf = (l) => {
     const a = l.answers || {};
+    if (l.kind === 'delete') return 'Account deletion request';
     return l.kind === 'owner' ? (a.equipment || []).map(nm).join(', ') : `${nm(a.primary_role)} · ${nm(a.license_status)}`;
   };
 
@@ -140,6 +142,7 @@ const Leads = () => {
               <option value="">Owners and operators</option>
               <option value="owner">Crane owners</option>
               <option value="operator">Operators</option>
+              <option value="delete">Account deletion requests</option>
             </select>
           </div>
           <div>
@@ -199,7 +202,7 @@ const Leads = () => {
           minWidth={900}
           onRow={(i) => { setOpen(rows[i]); setOk(''); }}
           rows={rows.map((l) => [
-            when(l.created_at), l.kind === 'owner' ? 'Owner' : 'Operator', l.full_name,
+            when(l.created_at), l.kind === 'owner' ? 'Owner' : l.kind === 'delete' ? 'Deletion request' : 'Operator', l.full_name,
             <a key="m" href={`tel:+91${l.mobile_number}`} onClick={(e) => e.stopPropagation()} style={{ color: '#f59e0b' }}>{l.mobile_number}</a>,
             l.city, summaryOf(l), <Badge key="s" tone={STATUS_TONE[l.status]}>{STATUS_LABEL[l.status]}</Badge>,
           ])}
@@ -208,7 +211,7 @@ const Leads = () => {
       </Section>
 
       {open && (
-        <Section title={`${open.full_name} · ${open.kind === 'owner' ? 'Crane owner' : 'Operator'}`} right={<button type="button" className="cranezo-btn-secondary" onClick={() => setOpen(null)}>Close</button>}>
+        <Section title={`${open.full_name} · ${open.kind === 'owner' ? 'Crane owner' : open.kind === 'delete' ? 'Deletion request' : 'Operator'}`} right={<button type="button" className="cranezo-btn-secondary" onClick={() => setOpen(null)}>Close</button>}>
           <div style={{ display: 'grid', gap: 8, fontSize: 13, marginBottom: 14 }}>
             <div><span style={{ color: 'var(--dash-text-subtle)' }}>Mobile / WhatsApp: </span><a href={`tel:+91${open.mobile_number}`} style={{ color: '#f59e0b' }}>{open.mobile_number}</a> · <a href={`https://wa.me/91${open.mobile_number}`} target="_blank" rel="noopener noreferrer" style={{ color: '#22c55e' }}>WhatsApp</a></div>
             {detailRows(open).map(([k, v]) => (

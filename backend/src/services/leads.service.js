@@ -101,6 +101,18 @@ class LeadsService {
     return { received: true };
   }
 
+  /** The website Delete Account page: only the registered mobile number. Support confirms by OTP, then deletes the account. */
+  async createDeletion(input = {}, ip = '') {
+    if (tooMany(ip || 'unknown')) throw new LeadError('Too many requests. Please try again later.', 429);
+    if (input.website) return { received: true };
+    const mobile = String(input.mobile_number || '').replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '');
+    if (!/^\d{10}$/.test(mobile)) throw new LeadError('Enter a 10 digit mobile number.');
+    const since = new Date(Date.now() - 24 * 3600 * 1000);
+    const again = await Lead.findOne({ where: { kind: 'delete', mobileNumber: mobile, createdAt: { [Op.gte]: since } } });
+    if (!again) await Lead.create({ kind: 'delete', fullName: 'Account deletion request', mobileNumber: mobile, city: null, answers: {}, status: 'new', source: 'website' });
+    return { received: true };
+  }
+
   // ---------------------------------------------------------------- admin
 
   /**

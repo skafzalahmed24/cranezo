@@ -446,15 +446,28 @@ export const LegalPage = ({ type, onNavigate }) => {
 
 // ---------------------------------------------------------------------------- Delete account (Play Store "account deletion" URL)
 export const DeleteAccountPage = ({ onNavigate }) => {
-  const [form, setForm] = useState({ name: '', mobile: '', email: '' });
-  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
+  const [mobile, setMobile] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [done, setDone] = useState('');
 
-  // no mail server: the request opens in the visitor's own email app
-  const onSubmit = (e) => {
+  const onSubmit = async (e) => {
     e.preventDefault();
-    const subject = encodeURIComponent('Cranezo account deletion request');
-    const body = encodeURIComponent(`Please delete my Cranezo account and the data linked to it.\n\nName: ${form.name}\nRegistered mobile number: ${form.mobile}\nEmail: ${form.email}`);
-    window.location.href = `mailto:${SITE.email}?subject=${subject}&body=${body}`;
+    setError('');
+    const digits = mobile.replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '');
+    if (!/^\d{10}$/.test(digits)) { setError('Enter your 10 digit registered mobile number.'); return; }
+    setBusy(true);
+    try {
+      const res = await fetch(`${API_BASE}/api/public/deletion`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mobile_number: digits }) });
+      const payload = await res.json().catch(() => null);
+      if (!res.ok || !payload || payload.status !== 1) throw new Error((payload && payload.message) || 'Could not send your request. Please try again.');
+      setDone(payload.message);
+      setMobile('');
+    } catch (err) {
+      setError(err.message || 'Could not send your request. Please try again.');
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -507,15 +520,24 @@ export const DeleteAccountPage = ({ onNavigate }) => {
               <h2>Request account deletion</h2>
               <p className="cz-muted cz-small">Finish or cancel any active booking and settle pending balances before submitting. Deletion cannot be undone.</p>
             </div>
-            <label><span>Your name</span><input required value={form.name} onChange={set('name')} placeholder="Full name" /></label>
-            <label><span>Registered mobile number</span><input required inputMode="numeric" value={form.mobile} onChange={set('mobile')} placeholder="10-digit mobile number" /></label>
-            <label><span>Email</span><input required type="email" value={form.email} onChange={set('email')} placeholder="you@example.com" /></label>
-            <button type="submit" className="cz-btn cz-btn-primary cz-btn-lg">
-              <i className="fa-solid fa-paper-plane" aria-hidden="true" /> Send Deletion Request
+            <label><span>Registered mobile number</span><input required inputMode="numeric" maxLength={14} value={mobile} onChange={(e) => setMobile(e.target.value)} placeholder="10-digit mobile number" /></label>
+            {error && <p role="alert" style={{ color: '#b42318', fontWeight: 600, margin: 0 }}>{error}</p>}
+            <button type="submit" className="cz-btn cz-btn-primary cz-btn-lg" disabled={busy}>
+              <i className="fa-solid fa-paper-plane" aria-hidden="true" /> {busy ? 'Sending...' : 'Send Deletion Request'}
             </button>
           </form>
         </div>
       </section>
+      {done && (
+        <div role="dialog" aria-modal="true" onClick={() => setDone('')} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999, padding: 16 }}>
+          <div onClick={(e) => e.stopPropagation()} style={{ background: '#fff', borderRadius: 16, padding: '28px 24px', maxWidth: 420, width: '100%', textAlign: 'center', boxShadow: '0 20px 60px rgba(0,0,0,.25)' }}>
+            <div style={{ fontSize: 44, color: '#16a34a' }}><i className="fa-solid fa-circle-check" aria-hidden="true" /></div>
+            <h3 style={{ margin: '8px 0' }}>Request submitted</h3>
+            <p style={{ margin: '0 0 18px', color: '#444' }}>{done}</p>
+            <button type="button" className="cz-btn cz-btn-primary" onClick={() => setDone('')}>OK</button>
+          </div>
+        </div>
+      )}
     </>
   );
 };
