@@ -140,7 +140,7 @@ const BookingDetail = ({ id, onBack }) => {
           </div>
           <Section title="Payments">
             <Table
-              headers={['When', 'Code', 'Kind', 'Method', 'Amount', 'Status', 'Razorpay payment', 'Note']}
+              headers={['When', 'Code', 'Kind', 'Method', 'Amount', 'Status', 'Online payment ID', 'Note']}
               rows={b.payments.map((p) => [
                 when(p.at), p.code, p.kind || '-', p.method, inr(p.amount),
                 <Badge key="s" tone={p.status === 'success' ? 'good' : p.status === 'failed' ? 'bad' : 'warn'}>{p.status}</Badge>,

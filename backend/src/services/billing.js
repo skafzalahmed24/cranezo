@@ -5,11 +5,11 @@
  *   subtotal     = crane hire (booked hours) + approved extra time
  *   charges      = owner's additional charges, each fixed or a % of the subtotal
  *   taxable      = subtotal + charges
- *   gst          = owner's GST % of taxable
- *   gateway fee  = online payment fee (Razorpay, ~2%) of taxable + gst, paid by the customer
- *   total        = taxable + gst + gateway fee          -> the customer pays this
+ *   gst          = platform GST % of taxable (Super Admin switch, default 18% on)
+ *   total        = taxable + gst                        -> the customer pays this (no fee on top)
+ *   gateway fee  = online payment fee (~2%) of total, taken out of the owner's side
  *   platform fee = Super Admin's % of taxable (GST is tax, never commissioned)
- *   owner gets   = total - platform fee - gateway fee   (the gateway fee goes to Razorpay, never to the owner)
+ *   owner gets   = total - platform fee - gateway fee   (the gateway fee goes to the payment gateway)
  *   commission   = operator's commission (percent of subtotal, per km, or fixed), paid by the owner
  *   owner share  = owner gets - commission - gst          -> what the owner keeps after paying everyone
  */
@@ -53,6 +53,39 @@ async function setPlatformFeePercent(value, adminId) {
   });
   feeCache = null;
   return rounded;
+}
+
+// ---------------------------------------------------------------- GST (Super Admin)
+
+const DEFAULT_GST = { enabled: true, percent: 18 };
+let gstCache = null;
+
+async function platformGst() {
+  if (gstCache && Date.now() - gstCache.at < FEE_CACHE_MS) return gstCache.value;
+  const row = await PlatformSetting.findByPk('gst_settings');
+  const v = row && row.value && typeof row.value === 'object' ? row.value : {};
+  const value = {
+    enabled: v.enabled === undefined ? DEFAULT_GST.enabled : !!v.enabled,
+    percent: v.percent === undefined ? DEFAULT_GST.percent : num(v.percent, DEFAULT_GST.percent)
+  };
+  gstCache = { value, at: Date.now() };
+  return value;
+}
+
+async function setPlatformGst(input, adminId) {
+  const current = await platformGst();
+  const enabled = input.gst_enabled !== undefined ? !!input.gst_enabled && input.gst_enabled !== 'false' : current.enabled;
+  const percent = input.gst_percent !== undefined ? Number(input.gst_percent) : current.percent;
+  if (!Number.isFinite(percent) || percent < 0 || percent > 28) throw new ServiceError('gst_percent must be from 0 to 28.');
+  const value = { enabled, percent: r2(percent) };
+  await PlatformSetting.upsert({
+    key: 'gst_settings',
+    value,
+    description: 'GST added to every job: on/off and percent (Super Admin)',
+    updatedBy: adminId ? String(adminId) : null
+  });
+  gstCache = null;
+  return value;
 }
 
 // ---------------------------------------------------------------- booking request rules (Super Admin)
@@ -178,8 +211,10 @@ function distanceChargeFor(distanceKm, perKmRate, rules) {
 /** Owner's billing settings, with defaults when the owner never saved any */
 async function ownerSettings(ownerId) {
   const row = ownerId ? await OwnerBillingSetting.findByPk(ownerId) : null;
+  const gst = await platformGst();
   return {
-    gst_percent: row ? num(row.gstPercent) : 0,
+    gst_percent: gst.enabled ? gst.percent : 0,
+    gst_enabled: gst.enabled,
     gst_number: row ? row.gstNumber : null,
     charges: row && Array.isArray(row.charges) ? row.charges : [],
     default_commission_type: row ? row.defaultCommissionType : 'percent',
@@ -217,8 +252,7 @@ const cleanCommission = (type, value) => {
 
 async function saveOwnerSettings(ownerId, input = {}) {
   const current = await ownerSettings(ownerId);
-  const gst = input.gst_percent !== undefined ? Number(input.gst_percent) : current.gst_percent;
-  if (!Number.isFinite(gst) || gst < 0 || gst > 28) throw new ServiceError('gst_percent must be from 0 to 28.');
+  const gst = 0; // GST is a platform setting now; owners cannot change it
   let gstNumber = input.gst_number !== undefined ? String(input.gst_number || '').trim().toUpperCase() : current.gst_number;
   if (gstNumber && !/^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(gstNumber)) {
     throw new ServiceError('gst_number is not a valid GST registration number.');
@@ -270,7 +304,8 @@ function quote({ craneRental, extraAmount = 0, distanceCharge = 0, charges = [],
   const chargesAmount = r2(lines.reduce((s, l) => s + l.amount, 0));
   const taxable = r2(subtotal + chargesAmount);
   const gst = r2((taxable * num(gstPercent)) / 100);
-  const gatewayFee = r2(((taxable + gst) * num(gatewayFeePercent)) / 100);
+  const total = r2(taxable + gst);
+  const gatewayFee = r2((total * num(gatewayFeePercent)) / 100);
   return {
     crane_hire: r2(num(craneRental)),
     extra_time: r2(num(extraAmount)),
@@ -283,7 +318,7 @@ function quote({ craneRental, extraAmount = 0, distanceCharge = 0, charges = [],
     gst_amount: gst,
     gateway_fee_percent: num(gatewayFeePercent),
     gateway_fee: gatewayFee,
-    total: r2(taxable + gst + gatewayFee)
+    total
   };
 }
 
@@ -324,8 +359,22 @@ function billOf(b, currentFeePercent = DEFAULT_FEE_PERCENT) {
   const ownerReceives = r2(q.total - fee - q.gateway_fee);
   const commission = commissionOf(b, q.subtotal);
   const ownerShare = r2(ownerReceives - commission.amount - q.gst_amount);
+  // per-payment split of the online fee and platform fee (advance first, rest on final payment)
+  const adv = Math.min(q.total, Math.max(0, num(b.advanceAmount)));
+  const pct = (x) => (q.total > 0 ? r2((x * adv) / q.total) : 0);
+  const rp1 = r2((adv * num(q.gateway_fee_percent)) / 100);
+  const pf1 = pct(fee);
+  const split = {
+    advance: adv,
+    final: r2(q.total - adv),
+    gateway_fee_advance: rp1,
+    gateway_fee_final: r2(q.gateway_fee - rp1),
+    platform_fee_advance: pf1,
+    platform_fee_final: r2(fee - pf1)
+  };
   return {
     ...q,
+    split,
     platform_fee_percent: feePercent,
     platform_fee: fee,
     owner_receives: ownerReceives,
@@ -363,11 +412,10 @@ function breakdownLines(bill, { audience = 'customer' } = {}) {
     amount: c.amount
   }));
   if (bill.gst_amount > 0) lines.push({ key: 'gst', label: `GST (${bill.gst_percent}%)`, amount: bill.gst_amount });
-  if (bill.gateway_fee > 0) lines.push({ key: 'gateway_fee', label: `Online payment fee (${bill.gateway_fee_percent}%, Razorpay)`, amount: bill.gateway_fee });
   lines.push({ key: 'total', label: 'Total payable', amount: bill.total, total: true });
   if (audience === 'customer') return lines;
 
-  if (bill.gateway_fee > 0) lines.push({ key: 'gateway_fee_out', label: 'Online payment fee (to Razorpay)', amount: -bill.gateway_fee });
+  if (bill.gateway_fee > 0) lines.push({ key: 'gateway_fee_out', label: 'Online payment fee (to payment gateway)', amount: -bill.gateway_fee });
   lines.push({ key: 'platform_fee', label: `Platform fee (${bill.platform_fee_percent}%)`, amount: -bill.platform_fee });
   lines.push({ key: 'owner_receives', label: 'Owner receives', amount: bill.owner_receives, total: true });
   if (bill.operator_commission.set) {
@@ -408,6 +456,8 @@ module.exports = {
   COMMISSION_LABELS,
   platformFeePercent,
   setPlatformFeePercent,
+  platformGst,
+  setPlatformGst,
   ownerSettings,
   saveOwnerSettings,
   cleanCommission,

@@ -188,6 +188,7 @@ class SettlementService {
       // the money balance of the jobs and the tips inside the net
       tips,
       net_without_tips: r2(net - tips),
+      settlement_note: forAdmin ? null : 'Cranezo settles your online payments within 24 to 48 hours after the job is completed.',
       net,
       net_label: forAdmin
         ? (net > 0 ? 'Pay owner' : (net < 0 ? 'Collect from owner' : 'Nothing due'))

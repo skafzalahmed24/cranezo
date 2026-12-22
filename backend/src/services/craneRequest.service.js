@@ -343,6 +343,8 @@ class CraneRequestService {
         advance_percent: b.advancePercent,
         advance_amount: num(b.advanceAmount),
         balance_after_advance: r2(bill.total - num(b.advanceAmount)),
+        fee_in_advance: bill.split.gateway_fee_advance,
+        fee_in_balance: bill.split.gateway_fee_final,
         payment_due_at: iso(b.paymentDueAt),
         payment_seconds_left: b.status === BOOKING_STATUS.AWAITING_PAYMENT && b.paymentDueAt
           ? Math.max(0, Math.round((new Date(b.paymentDueAt).getTime() - now) / 1000)) : null,
@@ -835,6 +837,35 @@ class CraneRequestService {
           : `${b.bookingCode}: 2 minutes left to pay the advance. Tap to pay, or take 5 more minutes.`,
         data: { booking_id: b.id, booking_code: b.bookingCode, request_id: b.craneRequestId || '' }
       });
+    }
+
+    // scheduled jobs: remind the customer, owner and operator 3 hours and 1 hour before the start (once each)
+    for (const [hours, column] of [[3, 'reminder3hAt'], [1, 'reminder1hAt']]) {
+      // eslint-disable-next-line no-await-in-loop
+      const soon = await Booking.findAll({
+        where: {
+          status: BOOKING_STATUS.CONFIRMED,
+          [column]: null,
+          startAt: { [Op.gt]: now, [Op.lte]: new Date(now.getTime() + hours * 3600 * 1000) }
+        }
+      });
+      for (const b of soon) {
+        // eslint-disable-next-line no-await-in-loop
+        const [n] = await Booking.update({ [column]: now }, { where: { id: b.id, [column]: null } });
+        if (!n) continue;
+        const mins = Math.max(1, Math.round((new Date(b.startAt).getTime() - now.getTime()) / 60000));
+        const when = mins >= 90 ? `in about ${Math.round(mins / 60)} hours` : `in ${mins} minutes`;
+        const people = [b.customerId, b.ownerId, b.operatorId].filter(Boolean);
+        for (const userId of people) {
+          // eslint-disable-next-line no-await-in-loop
+          await notificationService.notify(userId, {
+            type: NOTIFICATION_TYPES.JOB_REMINDER,
+            title: 'Job Starts Soon',
+            body: `${b.bookingCode}: the job starts ${when}.`,
+            data: { booking_id: b.id, booking_code: b.bookingCode }
+          });
+        }
+      }
     }
 
     // advance not paid in time: cancel and free the crane

@@ -4,13 +4,14 @@
  * CLEARED (accounts and everything they created):
  *   users, cranes (+ photos, documents), crane requests, bookings (+ extensions, ratings, photos, issues),
  *   job requests, complaints, notifications, payments, settlements, owner subscriptions and billing settings,
- *   support tickets and messages, announcements.
+ *   support tickets and messages, announcements, crane change requests, owner staff,
+ *   operator cards and invites.
  *   Ids start again from 1 (RESTART IDENTITY).
  *
  * KEPT (static data and settings):
  *   admins and admin access roles (so you can still sign in to the panel), roles, static dropdowns,
  *   FAQs and FAQ categories, legal pages, platform settings (fees, subscription plans, app versions),
- *   price minimums, support settings, banners, and the migration history.
+ *   price minimums, support settings, banners, website leads, and the migration history.
  *
  * Any table that is in neither list is reported and left alone, so a new table is never wiped by surprise.
  * Used by `npm run db:clear` and by the Super Admin page "Clear database".
@@ -27,13 +28,15 @@ const CLEAR_TABLES = [
   'complaints', 'complaint_updates',
   'notifications', 'announcements',
   'payment_transactions', 'settlements', 'subscription_payments', 'owner_subscriptions', 'owner_billing_settings',
-  'support_tickets', 'support_messages'
+  'support_tickets', 'support_messages',
+  'crane_change_requests', 'owner_staff', 'operator_cards', 'operator_invites'
 ];
 
 const KEEP_TABLES = [
   'admins', 'admin_access_roles', 'roles', 'static_dropdowns',
   'faq_categories', 'faqs', 'legal_pages',
   'platform_settings', 'price_minimums', 'support_settings', 'banners',
+  'leads',
   'SequelizeMeta'
 ];
 

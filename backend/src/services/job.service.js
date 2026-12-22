@@ -985,7 +985,10 @@ class JobService {
     if (!H.UUID_RE.test(String(bookingId || ''))) throw new ServiceError('A valid booking_id is required.');
     const b = await Booking.findOne({ where: { id: bookingId, ownerId } });
     if (!b) throw new ServiceError('Booking not found.', 404);
-    if (![BOOKING_STATUS.CONFIRMED, BOOKING_STATUS.AWAITING_PAYMENT].includes(b.status) || b.enRouteAt) {
+    if (b.status === BOOKING_STATUS.AWAITING_PAYMENT) {
+      throw new ServiceError('You can assign an operator after the customer pays the advance.', 409);
+    }
+    if (b.status !== BOOKING_STATUS.CONFIRMED || b.enRouteAt) {
       throw new ServiceError('An operator can only be assigned before the journey starts.', 409);
     }
 

@@ -3,7 +3,7 @@
 const CRANE_DROPDOWNS = {
   6: ['Mobile Crane', 'Rough Terrain Crane', 'Crawler Crane', 'Truck Mounted Crane', 'All Terrain Crane', 'Tower Crane', 'Pick & Carry Crane'],
   7: ['10 Ton', '20 Ton', '30 Ton', '50 Ton', '80 Ton', '100 Ton', '150 Ton', '200 Ton', '300 Ton'],
-  8: ['Diesel', 'Petrol', 'Electric', 'Hybrid', 'CNG'],
+  8: ['Diesel', 'Petrol'],
   9: ['RC Copy', 'Insurance', 'Fitness Certificate']
 };
 

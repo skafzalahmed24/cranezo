@@ -57,6 +57,14 @@ const reviewMessage = (crane) => {
 
 const isoDate = (d) => (d ? new Date(d).toISOString() : null);
 
+/** Indian vehicle number such as KA01AB1234 or TS09EA1234 (spaces and dashes allowed); the newer BH series too (22BH1234AA) */
+const assertVehicleNumber = (value) => {
+  const v = String(value).replace(/[\s-]/g, '');
+  if (!/^([A-Z]{2}[0-9]{1,2}[A-Z]{0,3}[0-9]{1,4}|[0-9]{2}BH[0-9]{4}[A-Z]{1,2})$/.test(v)) {
+    throw new ServiceError('Enter a valid vehicle registration number, for example KA01AB1234.');
+  }
+};
+
 const formatCrane = (crane) => {
   const c = crane.toJSON ? crane.toJSON() : crane;
   const submitted = new Date(c.submittedAt);
@@ -463,13 +471,14 @@ class CraneService {
 
     const registrationNumber = String(body.registration_number || '').trim().toUpperCase();
     if (!registrationNumber) throw new ServiceError('registration_number is required.');
+    assertVehicleNumber(registrationNumber);
     if (!body.location || !String(body.location).trim()) throw new ServiceError('location is required.');
     const coords = parseCoordinates(body, true);
 
     const hourlyRate = Number(body.hourly_rate);
     if (!Number.isFinite(hourlyRate) || hourlyRate <= 0) throw new ServiceError('hourly_rate must be greater than 0.');
     await assertMinimumRate(craneType, capacity, hourlyRate);
-    const minimumHours = body.minimum_hours === undefined || body.minimum_hours === '' ? 4 : toInt(body.minimum_hours);
+    const minimumHours = body.minimum_hours === undefined || body.minimum_hours === '' ? 1 : toInt(body.minimum_hours);
     if (!Number.isInteger(minimumHours) || minimumHours < 1 || minimumHours > BOOKING_CONFIG.MAX_HOURS) {
       throw new ServiceError(`Minimum hours must be between 1 and ${BOOKING_CONFIG.MAX_HOURS}.`);
     }
@@ -548,7 +557,19 @@ class CraneService {
       offset,
       order: [['createdAt', 'DESC'], ['id', 'ASC']]
     });
-    return { items: rows.map(formatCrane), total: count };
+    const items = rows.map(formatCrane);
+    // an owner whose subscription expired can still see the cranes, but they are inactive and hidden from customers
+    if (ownerId && items.length) {
+      const blocked = await require('./subscription.service').subscriptionService.blockedOwnerIds([ownerId]);
+      if (blocked.has(ownerId)) {
+        items.forEach((c) => {
+          c.subscription_inactive = true;
+          c.availability_label = 'Inactive - subscription expired';
+          c.status_message = 'Renew your subscription to show this crane to customers again.';
+        });
+      }
+    }
+    return { items, total: count };
   }
 
   /** ownerId = null means admin access (any crane) */
@@ -584,6 +605,7 @@ class CraneService {
     if (body.registration_number !== undefined) {
       const reg = String(body.registration_number).trim().toUpperCase();
       if (!reg) throw new ServiceError('registration_number cannot be empty.');
+      assertVehicleNumber(reg);
       const clash = await Crane.findOne({ where: { registrationNumber: reg, id: { [Op.ne]: id } }, attributes: ['id'] });
       if (clash) throw new ServiceError('A crane with this registration number already exists.', 409);
       updates.registrationNumber = reg;

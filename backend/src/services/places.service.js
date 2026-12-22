@@ -211,4 +211,21 @@ PlacesService.prototype.route = async function route({ from_latitude: fLat, from
   return out;
 };
 
-module.exports = { placesService: new PlacesService(), PlacesError, craneSpeedKmph };
+/** City and state of an Indian pincode (India Post public data). Only the pincode leaves the server. */
+const POSTAL = process.env.POSTAL_PINCODE_URL || 'https://api.postalpincode.in/pincode';
+async function pincodeLookup({ pincode }) {
+  const pin = String(pincode || '').trim();
+  if (!/^[1-9][0-9]{5}$/.test(pin)) throw new PlacesError('Enter a valid 6 digit pincode.');
+  const hit = recall('pin:' + pin);
+  if (hit) return hit;
+  const json = await fetchJson(POSTAL + '/' + pin);
+  const office = Array.isArray(json) && json[0] && json[0].Status === 'Success' && Array.isArray(json[0].PostOffice) ? json[0].PostOffice[0] : null;
+  if (!office) throw new PlacesError('Pincode not found.', 404);
+  const out = { pincode: pin, city: office.District || office.Block || office.Name, state: office.State, area: office.Name };
+  remember('pin:' + pin, out);
+  return out;
+}
+
+const placesService = new PlacesService();
+placesService.pincode = pincodeLookup;
+module.exports = { placesService, PlacesError, craneSpeedKmph };

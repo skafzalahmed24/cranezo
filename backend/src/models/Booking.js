@@ -84,6 +84,8 @@ module.exports = (sequelize) => {
     paymentDueAt: { type: DataTypes.DATE, allowNull: true, field: 'payment_due_at' },
     // 'need more time?' reminder sent (2 minutes left) and the one 5-minute extension used
     paymentReminderAt: { type: DataTypes.DATE, allowNull: true, field: 'payment_reminder_at' },
+    reminder3hAt: { type: DataTypes.DATE, allowNull: true, field: 'reminder_3h_at' },
+    reminder1hAt: { type: DataTypes.DATE, allowNull: true, field: 'reminder_1h_at' },
     paymentExtendedAt: { type: DataTypes.DATE, allowNull: true, field: 'payment_extended_at' },
     // online payment fee % (Razorpay) added to the customer's bill
     gatewayFeePercent: { type: DataTypes.DECIMAL(5, 2), allowNull: false, defaultValue: 0, field: 'gateway_fee_percent' },

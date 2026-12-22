@@ -10,8 +10,8 @@ export const LEGAL_LIVE = true;
 // Registration switch: true shows the "register" buttons and the owner / operator form at /join.
 export const REGISTRATION_OPEN = true;
 
-// App switch: false shows "Coming soon" in place of the Google Play buttons. Set to true once the app is live.
-export const APP_LIVE = false;
+// App switch: false shows "Coming soon" in place of the Google Play buttons. The app is live, so this is true.
+export const APP_LIVE = true;
 
 // Owner portal switch: false hides its links on the public website (the /owner address still works)
 export const OWNER_PORTAL_LINKS = false;
@@ -23,7 +23,7 @@ export const REVIEWS = [];
 export const SITE = {
   name: 'Cranezo',
   // the Play Store page of the app
-  playStoreUrl: 'https://play.google.com/store/apps/details?id=com.cranezo',
+  playStoreUrl: 'https://play.google.com/store/apps/details?id=com.cranezo&pcampaignid=web_share',
   // shown in the footer and on the Contact page; a field left empty is simply not shown
   email: 'info@fleetxw.com',
   // Call and WhatsApp (10 digits, no +91)

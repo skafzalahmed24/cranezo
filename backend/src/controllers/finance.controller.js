@@ -80,10 +80,21 @@ module.exports = {
   customerComplaintReply: handler('Message added.', (req) => complaintService.customerReply(me(req), body(req))),
 
   // ======================================================================== Admin panel
-  adminPlatformSettings: handler('Platform settings retrieved successfully.', async () => ({ platform_fee_percent: await billing.platformFeePercent() })),
-  adminSavePlatformSettings: handler('Platform fee updated. It applies to jobs completed from now on.', async (req) => ({
-    platform_fee_percent: await billing.setPlatformFeePercent(body(req).platform_fee_percent, req.user.id)
-  })),
+  adminPlatformSettings: handler('Platform settings retrieved successfully.', async () => {
+    const gst = await billing.platformGst();
+    return { platform_fee_percent: await billing.platformFeePercent(), gst_enabled: gst.enabled, gst_percent: gst.percent };
+  }),
+  adminSavePlatformSettings: handler('Settings updated. Fee applies to jobs completed from now on; GST to new bookings.', async (req) => {
+    const input = body(req);
+    const out = {};
+    if (input.platform_fee_percent !== undefined) out.platform_fee_percent = await billing.setPlatformFeePercent(input.platform_fee_percent, req.user.id);
+    if (input.gst_enabled !== undefined || input.gst_percent !== undefined) {
+      const gst = await billing.setPlatformGst(input, req.user.id);
+      out.gst_enabled = gst.enabled; out.gst_percent = gst.percent;
+    }
+    if (out.platform_fee_percent === undefined) out.platform_fee_percent = await billing.platformFeePercent();
+    return out;
+  }),
   adminTransactions: ranged('Transactions retrieved successfully.', (req) => paymentService.adminTransactions(body(req))),
   adminTransactionSummary: handler('Payment summary retrieved successfully.', () => paymentService.adminSummary()),
   adminSettlementBalances: handler('Settlement balances retrieved successfully.', async (req) => ({

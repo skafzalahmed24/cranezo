@@ -55,6 +55,8 @@ const paymentBlock = (b) => {
     gst_percent: Number(b.gstPercent || 0),
     gst_amount: billing.billOf(b).gst_amount,
     breakdown: billing.breakdownLines(billing.billOf(b)),
+    fee_in_advance: billing.billOf(b).split.gateway_fee_advance,
+    fee_in_balance: billing.billOf(b).split.gateway_fee_final,
     collected_by: b.paymentCollectedBy,
     advance_percent: b.advancePercent,
     advance_amount: Number(b.advanceAmount),
@@ -233,7 +235,7 @@ class CustomerJobService {
       payments: paid.map((t) => ({
         label: t.meta && t.meta.kind === 'advance' ? 'Advance' : (t.meta && t.meta.kind === 'final' ? 'Final payment' : 'Payment'),
         amount: Number(t.amount),
-        method: t.method === 'ONLINE' ? 'Online (Razorpay)' : t.method,
+        method: t.method === 'ONLINE' ? 'Online' : t.method,
         reference: t.gatewayPaymentId || t.transactionCode,
         paid_at: H.iso(t.createdAt)
       })),

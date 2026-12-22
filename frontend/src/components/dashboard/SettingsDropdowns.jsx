@@ -115,7 +115,7 @@ export const SettingsDropdowns = () => {
   const showsPictures = activeType === 6;
 
   return (
-    <div className="cranezo-content-view animate-fade-in" style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', alignItems: 'flex-start' }}>
+    <div className="cranezo-content-view animate-fade-in" style={{ flexDirection: 'row', gap: '16px', flexWrap: 'wrap', alignItems: 'flex-start' }}>
       <div style={{ ...cardStyle, padding: '8px', width: '260px', flexShrink: 0 }}>
         {types.map((t) => (
           <button
@@ -135,7 +135,7 @@ export const SettingsDropdowns = () => {
         ))}
       </div>
 
-      <div style={{ ...cardStyle, padding: '16px', flex: 1, minWidth: '320px' }}>
+      <div style={{ ...cardStyle, padding: '16px', flex: 1, minWidth: '320px', position: 'sticky', top: 16 }}>
         <h3 style={{ margin: '0 0 4px', color: 'var(--dash-text-title)' }}>{activeName}</h3>
         {showsPictures && (
           <p style={{ margin: '0 0 12px', fontSize: '12px', color: 'var(--dash-text-subtle)' }}>

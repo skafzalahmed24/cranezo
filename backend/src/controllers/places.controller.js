@@ -12,5 +12,6 @@ const handler = (message, run) => async (req, res) => {
 module.exports = {
   search: handler('Places retrieved successfully.', (b) => placesService.search(b)),
   reverse: handler('Address retrieved successfully.', (b) => placesService.reverse(b)),
+  pincode: handler('Pincode details retrieved successfully.', (b) => placesService.pincode(b)),
   route: handler('Route retrieved successfully.', (b) => placesService.route(b))
 };

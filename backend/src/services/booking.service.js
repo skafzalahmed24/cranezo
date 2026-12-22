@@ -445,8 +445,7 @@ class BookingService {
         { id: 'scheduled', name: 'Schedule for later', description: 'Pick a date and time that works for you.' }
       ],
       duration_types: [
-        { id: 'hours', name: 'Hours', description: `Select the number of hours (Minimum ${C.MIN_HOURS} hours)`, min: C.MIN_HOURS, max: C.MAX_HOURS, default: 8 },
-        { id: 'full_day', name: 'Full day', description: `Typically ${C.FULL_DAY_HOURS} hours per day`, hours: C.FULL_DAY_HOURS },
+        { id: 'hours', name: 'Hours', description: 'Select the number of hours', min: C.MIN_HOURS, max: C.MAX_HOURS, default: 2 },
         { id: 'days', name: 'Multiple Days', description: 'Select the number of days', min: 1, max: C.MAX_DAYS, default: 1 },
         { id: 'months', name: 'Monthly', description: 'Select the number of months (30 days each)', min: 1, max: C.MAX_MONTHS, default: 1 }
       ],

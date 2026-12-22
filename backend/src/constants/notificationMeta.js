@@ -20,6 +20,7 @@ const META = {
   crane_request_raised: { category: 'booking', icon: 'booking', screen: 'owner_crane_requests' },
   request_accepted: { category: 'booking', icon: 'booking', screen: 'crane_request' },
   request_expired: { category: 'booking', icon: 'booking', screen: 'crane_request' },
+  job_reminder: { category: 'booking', icon: 'booking', screen: 'booking' },
   advance_paid: { category: 'payment', icon: 'payment', screen: 'owner_job' },
   payment_timeout: { category: 'booking', icon: 'booking', screen: 'booking' },
   // 2 minutes left to pay: opens the pay-advance screen (with '+5 minutes'); owner is told when the customer takes it

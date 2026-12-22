@@ -43,7 +43,7 @@ const BOOKING_CONFIG = {
   MATCH_RADIUS_KM: 20,
   // average speed used for the ETA estimate (heavy vehicle)
   AVG_SPEED_KMPH: 20,
-  MIN_HOURS: 2,
+  MIN_HOURS: 1, // no fixed minimum: a customer can book from 1 hour
   MAX_HOURS: 12,
   FULL_DAY_HOURS: 8,
   MAX_DAYS: 30,
@@ -71,7 +71,7 @@ const BOOKING_CONFIG = {
 
 // Customers pay online only (Razorpay: UPI, cards, net banking). Cash is not accepted from customers.
 const PAYMENT_METHODS = [
-  { id: 'ONLINE', name: 'Pay online', description: 'UPI, debit / credit card or net banking (Razorpay)', enabled: true },
+  { id: 'ONLINE', name: 'Pay online', description: 'UPI, debit / credit card or net banking', enabled: true },
   { id: 'COD', name: 'Cash on Delivery', description: 'Not available', enabled: false }
 ];
 
@@ -105,6 +105,7 @@ const NOTIFICATION_TYPES = {
   ADVANCE_PAID: 'advance_paid',
   PAYMENT_TIMEOUT: 'payment_timeout',
   PAYMENT_REMINDER: 'payment_reminder',
+  JOB_REMINDER: 'job_reminder',
   PAYMENT_EXTENDED: 'payment_extended',
   RATING_RECEIVED: 'rating_received'
 };

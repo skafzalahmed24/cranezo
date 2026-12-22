@@ -11,6 +11,9 @@ export const PlatformFee = () => {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [saving, setSaving] = useState(false);
+  const [gstOn, setGstOn] = useState(true);
+  const [gstValue, setGstValue] = useState('18');
+  const [gstSaved, setGstSaved] = useState(null);
 
   useEffect(() => {
     (async () => {
@@ -18,6 +21,9 @@ export const PlatformFee = () => {
         const res = await apiRequest('/admin/finance/settings', { method: 'POST' });
         setCurrent(res.data.platform_fee_percent);
         setValue(String(res.data.platform_fee_percent));
+        setGstOn(res.data.gst_enabled !== false);
+        setGstValue(String(res.data.gst_percent ?? 18));
+        setGstSaved({ on: res.data.gst_enabled !== false, pct: Number(res.data.gst_percent ?? 18) });
       } catch (err) {
         setError(err.message);
       }
@@ -31,6 +37,21 @@ export const PlatformFee = () => {
     try {
       const res = await apiRequest('/admin/finance/settings', { method: 'PUT', body: { platform_fee_percent: Number(value) } });
       setCurrent(res.data.platform_fee_percent);
+      setNotice(res.message);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const saveGst = async () => {
+    setSaving(true);
+    setError('');
+    setNotice('');
+    try {
+      const res = await apiRequest('/admin/finance/settings', { method: 'PUT', body: { gst_enabled: gstOn, gst_percent: Number(gstValue) } });
+      setGstSaved({ on: res.data.gst_enabled, pct: res.data.gst_percent });
       setNotice(res.message);
     } catch (err) {
       setError(err.message);
@@ -66,6 +87,31 @@ export const PlatformFee = () => {
         <p style={{ ...muted, marginTop: 12 }}>
           A new fee applies to jobs completed after you save. Completed jobs keep the fee they were completed with, so owners' past earnings never change.
           Only the Super Admin account can change this.
+        </p>
+      </Section>
+
+      <Section title="GST on every job">
+        <div style={{ display: 'flex', gap: 12, alignItems: 'flex-end', flexWrap: 'wrap' }}>
+          <label style={{ display: 'flex', gap: 8, alignItems: 'center', paddingBottom: 10 }}>
+            <input type="checkbox" checked={gstOn} onChange={(e) => setGstOn(e.target.checked)} />
+            Add GST to bookings
+          </label>
+          <div style={{ width: 180 }}>
+            <label style={label}>GST (%)</label>
+            <input type="number" min="0" max="28" step="0.5" style={input} disabled={!gstOn} value={gstValue} onChange={(e) => setGstValue(e.target.value)} />
+          </div>
+          <button
+            type="button"
+            className="cranezo-btn-primary-amber"
+            disabled={saving || gstValue === '' || (gstSaved && gstSaved.on === gstOn && gstSaved.pct === Number(gstValue))}
+            onClick={saveGst}
+          >
+            {saving ? 'Saving...' : 'Save GST'}
+          </button>
+        </div>
+        <p style={{ ...muted, marginTop: 12 }}>
+          GST is added to the job amount for every owner (default 18%, on). It applies to new bookings only; existing bookings keep their GST.
+          The platform fee is never charged on GST.
         </p>
       </Section>
 

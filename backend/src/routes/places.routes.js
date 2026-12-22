@@ -10,5 +10,6 @@ const mine = [authenticate, appUserOnly];
 router.post('/search', mine, places.search);
 router.post('/reverse', mine, places.reverse);
 router.post('/route', mine, places.route);
+router.post('/pincode', mine, places.pincode);
 
 module.exports = router;
