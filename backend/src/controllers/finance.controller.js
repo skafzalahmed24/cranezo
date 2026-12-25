@@ -45,6 +45,7 @@ module.exports = {
   ownerBillingSave: handler('Billing settings saved. New bookings will use them.', (req) => billing.saveOwnerSettings(me(req), body(req))),
   ownerSetCommission: handler('Operator commission saved.', (req) => ownerJobService.setCommission(me(req), body(req))),
   ownerTransactions: ranged('Transactions retrieved successfully.', (req) => paymentService.ownerTransactions(me(req), body(req))),
+  ownerSettlementJobs: handler('Jobs retrieved successfully.', (req) => settlementService.jobs(me(req), body(req))),
   ownerPlatformPending: handler('Settlement details retrieved successfully.', (req) => settlementService.pendingJobs(me(req), { forAdmin: false })),
   ownerSettlements: ranged('Settlements retrieved successfully.', (req) => settlementService.ownerList(me(req), body(req))),
   ownerSettlementGet: handler('Settlement retrieved successfully.', (req) => settlementService.getFor(body(req).settlement_id, { ownerId: me(req) })),
@@ -101,6 +102,7 @@ module.exports = {
     ...(await settlementService.adminBalances(body(req))),
     payout_methods: payoutMethods()
   })),
+  adminSettlementJobs: handler('Jobs retrieved successfully.', (req) => settlementService.jobs(null, body(req))),
   adminSettlementPending: handler('Owner jobs retrieved successfully.', (req) => settlementService.pendingJobs(body(req).owner_id)),
   adminSettle: handler('Settlement recorded.', (req) => settlementService.settleOwner(req.user, body(req))),
   adminSettlements: ranged('Settlements retrieved successfully.', (req) => settlementService.adminList(body(req))),

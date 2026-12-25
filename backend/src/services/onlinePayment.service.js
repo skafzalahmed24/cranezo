@@ -53,7 +53,9 @@ class OnlinePaymentService {
     const kind = String(input.kind || '');
     if (!KINDS.includes(kind)) throw new ServiceError('kind must be advance, final or tip.');
     const b = await this.booking(customerId, input.booking_id);
-    const amount = kind === 'tip' ? this.tipFor(b, input.tip_amount) : this.amountFor(b, kind);
+    // an optional tip paid together with the balance: one checkout, and no online fee is added on the tip
+    const tip = kind === 'final' && Number(input.tip_amount) > 0 ? this.tipFor(b, input.tip_amount) : 0;
+    const amount = kind === 'tip' ? this.tipFor(b, input.tip_amount) : r2(this.amountFor(b, kind) + tip);
     if (amount <= 0) throw new ServiceError('Nothing to pay.', 409);
 
     const order = await gateway.createOrder({
@@ -67,7 +69,7 @@ class OnlinePaymentService {
       { where: { bookingId: b.id, status: 'initiated', meta: { kind } } }
     );
     await paymentService.record({
-      booking: b, amount, method: 'ONLINE', status: 'initiated', gateway: 'razorpay', gatewayOrderId: order.orderId, meta: { kind }
+      booking: b, amount, method: 'ONLINE', status: 'initiated', gateway: 'razorpay', gatewayOrderId: order.orderId, meta: tip ? { kind, tip } : { kind }
     });
     const customer = await User.findByPk(customerId, { attributes: ['fullName', 'mobileNumber', 'countryCode'] });
     return {
@@ -113,7 +115,13 @@ class OnlinePaymentService {
   /** Marks the ledger row paid and applies it: advance -> booking confirmed, final -> booking paid */
   async apply(b, tx, paymentId) {
     const kind = (tx.meta && tx.meta.kind) || 'final';
-    await tx.update({ status: 'success', gatewayPaymentId: paymentId, collectedBy: 'platform', failureReason: null });
+    // claim the row first, so the app's verify and the minute check can never both apply it
+    const [claimed] = await PaymentTransaction.update(
+      { status: 'success', gatewayPaymentId: paymentId, collectedBy: 'platform', failureReason: null },
+      { where: { id: tx.id, status: { [Op.ne]: 'success' } } }
+    );
+    if (!claimed) return;
+    await tx.reload();
 
     await b.reload();
     if (kind === 'advance') {
@@ -129,7 +137,18 @@ class OnlinePaymentService {
       await customerJobService.completeTip(b, tx);
     } else {
       const { customerJobService } = require('./customerJob.service');
+      const tip = Number((tx.meta && tx.meta.tip) || 0);
+      if (!tip) {
+        await customerJobService.completeFinal(b, tx);
+        return;
+      }
+      // one payment, two ledger lines: the balance, and the tip that goes to the operator
+      await tx.update({ amount: r2(Number(tx.amount) - tip) });
+      const tipTx = await paymentService.record({
+        booking: b, amount: tip, method: 'ONLINE', status: 'success', gateway: 'razorpay', gatewayPaymentId: paymentId, meta: { kind: 'tip' }
+      });
       await customerJobService.completeFinal(b, tx);
+      await customerJobService.completeTip(b, tipTx);
     }
   }
 

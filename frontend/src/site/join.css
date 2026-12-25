@@ -11,7 +11,11 @@
 /* floating glass header */
 .jn-top { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 30; width: min(1100px, calc(100% - 24px)); display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 10px 8px 16px; border-radius: 999px; background: rgba(255, 255, 255, .8); border: 1px solid rgba(26, 58, 138, .1); backdrop-filter: blur(14px) saturate(1.4); -webkit-backdrop-filter: blur(14px) saturate(1.4); box-shadow: 0 8px 28px rgba(26, 58, 138, .12); }
 .jn-logo img { width: 185px; height: auto; display: block; }
-.jn-contact { display: flex; gap: 8px; }
+.jn-contact { display: flex; align-items: center; gap: 8px; flex: none; }
+/* the form rule above (.jn label) must not stack the language picker: globe and name sit on one line */
+.jn .jn-contact .cz-lang { flex-direction: row; align-items: center; gap: 4px; margin: 0; width: auto; padding: 0 6px 0 10px; }
+.jn .jn-contact .cz-lang select { font-size: 13px; width: auto; max-width: 96px; padding: 8px 2px 8px 0; }
+.jn-call, .jn-wa { white-space: nowrap; flex: none; }
 .jn-call, .jn-wa { display: inline-flex; align-items: center; gap: 7px; padding: 9px 16px; border-radius: 999px; font-weight: 700; font-size: 14px; text-decoration: none; transition: transform .15s, box-shadow .15s; }
 .jn .jn-call { background: #fff7e0; color: #7a4d00; border: 1.5px solid #FFB020; box-shadow: none; }
 .jn .jn-wa { background: linear-gradient(135deg, #1fbf62, #0e9448); color: #fff; box-shadow: 0 6px 16px rgba(31, 191, 98, .35); }
@@ -152,16 +156,27 @@
   .jn-dots button.on { background: #FFC21A; width: 18px; }
   .jn-prev { left: 8px; }
   .jn-next { right: 8px; }
-  .jn-top { top: 8px; padding: 7px 8px 7px 12px; }
-  .jn-logo img { width: 135px; }
-  .jn-contact .jn-call span { font-size: 13px; }
+  .jn-top { top: 8px; gap: 6px; padding: 6px 6px 6px 10px; }
+  .jn-logo { flex: none; }
+  .jn-logo img { width: 84px; }
+  .jn-contact { gap: 5px; }
+  .jn-contact .jn-call { padding: 8px 10px; }
+  .jn-contact .jn-call span { font-size: 12px; }
+  .jn .jn-contact .cz-lang { padding: 0 2px 0 8px; }
+  .jn .jn-contact .cz-lang svg { display: none; }
+  .jn .jn-contact .cz-lang select { font-size: 12px; max-width: 66px; }
   .jn-wa span { display: none; }
-  .jn-wa { padding: 9px 11px; }
+  .jn-wa { padding: 0; width: 36px; height: 36px; justify-content: center; }
   .jn-fields { grid-template-columns: 1fr; }
   .jn-bento { grid-template-columns: 1fr; }
   .jn-bento article, .jn-bento .jn-b0, .jn-bento .jn-b3, .jn-bento .jn-b4, .jn-bento .jn-b5 { grid-column: 1 / -1; }
   .jn-foot-links { justify-items: start; }
   .jn-form-wrap { scroll-margin-top: 70px; }
+}
+/* very small phones: the call button keeps only its icon so the logo and language stay readable */
+@media (max-width: 380px) {
+  .jn-contact .jn-call span { display: none; }
+  .jn-contact .jn-call { padding: 0; width: 36px; height: 36px; justify-content: center; }
 }
 @media (prefers-reduced-motion: reduce) {
   .jn-rise { opacity: 1; transform: none; transition: none; }

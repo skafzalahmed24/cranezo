@@ -19,7 +19,7 @@ const TABS = {
   upcoming: { statuses: [BOOKING_STATUS.AWAITING_PAYMENT, BOOKING_STATUS.CONFIRMED], label: 'Upcoming', order: [['startAt', 'ASC']], oldest: [['startAt', 'DESC']] },
   active: { statuses: [BOOKING_STATUS.EN_ROUTE, BOOKING_STATUS.IN_PROGRESS], label: 'Active', order: [['startAt', 'ASC']], oldest: [['startAt', 'DESC']] },
   completed: { statuses: [BOOKING_STATUS.COMPLETED], label: 'Completed', order: [['completedAt', 'DESC']], oldest: [['completedAt', 'ASC']] },
-  closed: { statuses: [BOOKING_STATUS.DECLINED, BOOKING_STATUS.EXPIRED, BOOKING_STATUS.CANCELLED], label: 'Closed', order: [['createdAt', 'DESC']], oldest: [['createdAt', 'ASC']] }
+  closed: { statuses: [BOOKING_STATUS.DECLINED, BOOKING_STATUS.EXPIRED, BOOKING_STATUS.CANCELLED], label: 'Cancelled', order: [['createdAt', 'DESC']], oldest: [['createdAt', 'ASC']] }
 };
 const tabOf = (status) => Object.keys(TABS).find((k) => TABS[k].statuses.includes(status));
 // the "All" tab: every job in one list, newest first (each row still carries its own tab)
@@ -45,6 +45,7 @@ const jobMoney = (b, feePercent) => {
     platform_fee_percent: bill.platform_fee_percent,
     platform_fee: bill.platform_fee,
     other_deductions: deductions,
+    gateway_fee: bill.gateway_fee,
     net: r2(bill.owner_receives - deductions),
     gst: bill.gst_amount,
     commission: bill.operator_commission.amount,
@@ -56,6 +57,7 @@ const sumMoney = (rows, feePercent) => rows.reduce((acc, b) => {
   const m = jobMoney(b, feePercent);
   acc.gross = r2(acc.gross + m.gross);
   acc.platform_fee = r2(acc.platform_fee + m.platform_fee);
+  acc.gateway_fee = r2(acc.gateway_fee + m.gateway_fee);
   acc.other_deductions = r2(acc.other_deductions + m.other_deductions);
   acc.net = r2(acc.net + m.net);
   acc.gst = r2(acc.gst + m.gst);
@@ -63,7 +65,7 @@ const sumMoney = (rows, feePercent) => rows.reduce((acc, b) => {
   acc.share = r2(acc.share + m.share);
   acc.jobs += 1;
   return acc;
-}, { gross: 0, platform_fee: 0, other_deductions: 0, net: 0, gst: 0, commission: 0, share: 0, jobs: 0 });
+}, { gross: 0, platform_fee: 0, gateway_fee: 0, other_deductions: 0, net: 0, gst: 0, commission: 0, share: 0, jobs: 0 });
 
 /** Cash jobs: the owner holds the money and owes the platform fee. Online jobs: the platform holds it and owes the owner. */
 const platformBalance = (rows, fee) => {
@@ -122,6 +124,12 @@ const periodRange = (key, now) => {
 };
 
 const inRange = (rows, from, to) => rows.filter((b) => b.completedAt >= from && b.completedAt < to);
+// earnings count only money the Super Admin has settled, on the day it was settled
+const settledIn = (rows, from, to) => rows.filter((b) => {
+  if (b.settlementStatus !== 'settled') return false;
+  const at = b.settledAt || b.completedAt;
+  return at >= from && at < to;
+});
 
 class OwnerJobService {
   // ---------------------------------------------------------------- Jobs screen
@@ -437,9 +445,6 @@ class OwnerJobService {
     const busy = new Set(busyRows.map((b) => b.craneId));
     const verified = cranes.filter((c) => c.approvalStatus === 1 && c.isActive === 0);
     const fee = await billing.platformFeePercent();
-    const completedToday = await Booking.findAll({
-      where: { ownerId, status: BOOKING_STATUS.COMPLETED, completedAt: { [Op.gte]: today, [Op.lt]: tomorrow } }
-    });
     const { craneRequestService } = require('./craneRequest.service');
     const requests = await craneRequestService.ownerList(ownerId).catch(() => ({ items: [] }));
     // commission still to be paid to operators, shown on the dashboard so it is not forgotten
@@ -472,7 +477,8 @@ class OwnerJobService {
           startAt: { [Op.gte]: today, [Op.lt]: tomorrow }
         }
       }),
-      todays_earnings: sumMoney(completedToday, fee).net,
+      // settled by the Super Admin today; jobs still waiting are not counted
+      todays_earnings: sumMoney(await this.completedRows(ownerId).then((rows) => settledIn(rows, today, tomorrow)), fee).net,
       crane_requests: requests.items.length,
       jobs_needing_operator: await Booking.count({
         where: { ownerId, operatorId: null, status: { [Op.in]: [BOOKING_STATUS.AWAITING_PAYMENT, BOOKING_STATUS.CONFIRMED] } }
@@ -519,7 +525,7 @@ class OwnerJobService {
     if (since) where.completedAt = { [Op.gte]: since };
     return Booking.findAll({
       where,
-      attributes: ['id', 'finalAmount', 'totalAmount', 'extraAmount', 'charges', 'gstPercent', 'distanceKm', 'platformFeePercent', 'platformFeeAmount',
+      attributes: ['id', 'finalAmount', 'totalAmount', 'extraAmount', 'charges', 'gstPercent', 'gatewayFeePercent', 'gatewayFeeOnTop', 'advanceAmount', 'distanceKm', 'platformFeePercent', 'platformFeeAmount',
         'deductionsAmount', 'netAmount', 'completedAt', 'settlementStatus', 'settledAt', 'paymentStatus', 'paymentCollectedBy',
         'paidAmount', 'platformCollectedAmount', 'distanceCharge',
         'operatorCommissionType', 'operatorCommissionValue', 'operatorCommissionAmount', 'operatorSettlementStatus']
@@ -534,10 +540,10 @@ class OwnerJobService {
     const fee = await billing.platformFeePercent();
     const sum = (list) => sumMoney(list, fee);
 
-    const current = sum(inRange(rows, range.from, range.to));
+    const current = sum(settledIn(rows, range.from, range.to));
     let compared = null;
     if (range.prev) {
-      const previous = sum(inRange(rows, range.prev.from, range.prev.to));
+      const previous = sum(settledIn(rows, range.prev.from, range.prev.to));
       compared = {
         label: range.prev.label,
         previous_net: previous.net,
@@ -545,10 +551,12 @@ class OwnerJobService {
       };
     }
 
-    const card = (k) => { const r = periodRange(k, now); const s = sum(inRange(rows, r.from, r.to)); return { net: s.net, jobs: s.jobs }; };
+    const card = (k) => { const r = periodRange(k, now); const s = sum(settledIn(rows, r.from, r.to)); return { net: s.net, jobs: s.jobs }; };
 
-    const settled = rows.filter((b) => b.settlementStatus === 'settled');
-    const pending = rows.filter((b) => b.settlementStatus !== 'settled');
+    const inPeriod = inRange(rows, range.from, range.to);
+    const settled = settledIn(rows, range.from, range.to);
+    const pending = inPeriod.filter((b) => b.settlementStatus !== 'settled' && b.paymentStatus === 'paid');
+    const unpaid = inPeriod.filter((b) => b.settlementStatus !== 'settled' && b.paymentStatus !== 'paid');
     const lastSettled = settled.reduce((max, b) => (b.settledAt && (!max || b.settledAt > max) ? b.settledAt : max), null);
     const firstPending = pending.reduce((min, b) => (!min || b.completedAt < min ? b.completedAt : min), null);
     const expectedBy = firstPending ? new Date(new Date(firstPending).getTime() + BOOKING_CONFIG.SETTLEMENT_DAYS * DAY_MS) : null;
@@ -564,6 +572,7 @@ class OwnerJobService {
         platform_fee_percent: fee,
         platform_fee: current.platform_fee,
         other_deductions: current.other_deductions,
+        gateway_fee: current.gateway_fee,
         net_earnings: current.net,
         gst_collected: current.gst,
         operator_commission: current.commission,
@@ -583,6 +592,7 @@ class OwnerJobService {
         pending: {
           amount: sum(pending).net,
           jobs: pending.length,
+          unpaid_jobs: unpaid.length,
           expected_by: H.iso(expectedBy),
           expected_in_days: expectedBy ? Math.max(0, Math.ceil((expectedBy - now) / DAY_MS)) : null
         }
@@ -604,8 +614,8 @@ class OwnerJobService {
     const where = { ownerId, status: BOOKING_STATUS.COMPLETED, completedAt: since ? { [Op.gte]: since } : { [Op.ne]: null }, ...withoutDeletedCranes() };
     const rows = await Booking.findAll({
       where,
-      attributes: ['id', 'bookingCode', 'finalAmount', 'totalAmount', 'extraAmount', 'charges', 'gstPercent', 'distanceKm', 'platformFeePercent', 'platformFeeAmount',
-        'deductionsAmount', 'netAmount', 'completedAt', 'settlementStatus', 'paymentStatus', 'paymentCollectedBy', 'paidAmount', 'platformCollectedAmount', 'distanceCharge',
+      attributes: ['id', 'bookingCode', 'finalAmount', 'totalAmount', 'extraAmount', 'charges', 'gstPercent', 'gatewayFeePercent', 'gatewayFeeOnTop', 'advanceAmount', 'distanceKm', 'platformFeePercent', 'platformFeeAmount',
+        'deductionsAmount', 'netAmount', 'completedAt', 'settlementStatus', 'settledAt', 'paymentStatus', 'paymentCollectedBy', 'paidAmount', 'platformCollectedAmount', 'distanceCharge',
         'operatorId', 'operatorCommissionType', 'operatorCommissionValue', 'operatorCommissionAmount', 'operatorSettlementStatus', 'siteName'],
       include: [{ model: User, as: 'operator', attributes: ['id', 'fullName', 'memberId', 'profileImage'], required: false }],
       order: [['completedAt', 'DESC']]
@@ -640,7 +650,11 @@ class OwnerJobService {
       other_deductions: total.other_deductions,
       gst: total.gst,
       operator_commission: { total: total.commission, paid: sumMoney(paidRows, fee).commission, pending: sumMoney(dueRows, fee).commission },
+      gateway_fee: total.gateway_fee,
       your_share: total.share,
+      // only what the Super Admin has settled counts as received
+      your_share_cleared: sumMoney(rows.filter((b) => b.settlementStatus === 'settled'), fee).share,
+      your_share_pending: sumMoney(rows.filter((b) => b.settlementStatus !== 'settled'), fee).share,
       operators: [...byOperator.values()].sort((a, b) => b.pending - a.pending || b.commission - a.commission),
       jobs_list: rows.slice(0, 30).map((b) => {
         const m = jobMoney(b, fee);
@@ -654,7 +668,10 @@ class OwnerJobService {
           operator_commission: m.commission,
           operator_name: b.operator ? b.operator.fullName : null,
           operator_paid: b.operatorSettlementStatus === 'settled',
-          your_share: m.share
+          your_share: m.share,
+          settled: b.settlementStatus === 'settled',
+          settled_at: H.iso(b.settledAt),
+          operator_status: billing.operatorStatusOf(b, billing.billOf(b, fee))
         };
       })
     };
@@ -739,7 +756,8 @@ class OwnerJobService {
         settlement_status: b.settlementStatus,
         settlement_label: b.settlementStatus === 'settled' ? 'Settled' : 'Pending',
         operator_settlement_status: b.operatorSettlementStatus,
-        operator_settlement_label: b.operatorSettlementStatus === 'settled' ? 'Paid' : 'Pending'
+        operator_settlement_label: b.operatorSettlementStatus === 'settled' ? 'Paid' : 'Pending',
+        operator_status: billing.operatorStatusOf(b, billing.billOf(b, fee))
       };
     });
     return { range, items, total: count };

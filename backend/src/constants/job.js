@@ -33,7 +33,7 @@ const STAGE_LABELS = {
   summary: 'Job finished',
   awaiting_confirmation: 'Waiting for customer confirmation',
   completed: 'Completed',
-  closed: 'Closed'
+  closed: 'Cancelled'
 };
 
 /** Where a booking is in its life, from the timestamps on it */

@@ -6,8 +6,10 @@
  *   charges      = owner's additional charges, each fixed or a % of the subtotal
  *   taxable      = subtotal + charges
  *   gst          = platform GST % of taxable (Super Admin switch, default 18% on)
- *   total        = taxable + gst                        -> the customer pays this (no fee on top)
- *   gateway fee  = online payment fee (~2%) of total, taken out of the owner's side
+ *   gateway fee  = online payment fee (~2%) of taxable + gst (no GST on the fee)
+ *   total        = taxable + gst + gateway fee          -> the customer pays this
+ *                  (bookings made before the fee moved to the customer: total = taxable + gst,
+ *                  and the fee comes out of the owner's side)
  *   platform fee = Super Admin's % of taxable (GST is tax, never commissioned)
  *   owner gets   = total - platform fee - gateway fee   (the gateway fee goes to the payment gateway)
  *   commission   = operator's commission (percent of subtotal, per km, or fixed), paid by the owner
@@ -298,14 +300,14 @@ const chargeLines = (charges, subtotal) => (Array.isArray(charges) ? charges : [
 }));
 
 /** Quote before a booking exists (crane details / booking confirm screen) */
-function quote({ craneRental, extraAmount = 0, distanceCharge = 0, charges = [], gstPercent = 0, gatewayFeePercent = 0 }) {
+function quote({ craneRental, extraAmount = 0, distanceCharge = 0, charges = [], gstPercent = 0, gatewayFeePercent = 0, gatewayFeeOnTop = true }) {
   const subtotal = r2(num(craneRental) + num(extraAmount) + num(distanceCharge));
   const lines = chargeLines(charges, subtotal);
   const chargesAmount = r2(lines.reduce((s, l) => s + l.amount, 0));
   const taxable = r2(subtotal + chargesAmount);
   const gst = r2((taxable * num(gstPercent)) / 100);
-  const total = r2(taxable + gst);
-  const gatewayFee = r2((total * num(gatewayFeePercent)) / 100);
+  const gatewayFee = r2(((taxable + gst) * num(gatewayFeePercent)) / 100);
+  const total = r2(taxable + gst + (gatewayFeeOnTop ? gatewayFee : 0));
   return {
     crane_hire: r2(num(craneRental)),
     extra_time: r2(num(extraAmount)),
@@ -318,6 +320,7 @@ function quote({ craneRental, extraAmount = 0, distanceCharge = 0, charges = [],
     gst_amount: gst,
     gateway_fee_percent: num(gatewayFeePercent),
     gateway_fee: gatewayFee,
+    gateway_fee_on_top: !!gatewayFeeOnTop,
     total
   };
 }
@@ -350,7 +353,7 @@ const commissionOf = (b, subtotal) => {
  * @param {number} currentFeePercent from platformFeePercent()
  */
 function billOf(b, currentFeePercent = DEFAULT_FEE_PERCENT) {
-  const q = quote({ craneRental: b.totalAmount, extraAmount: b.extraAmount, distanceCharge: b.distanceCharge, charges: b.charges || [], gstPercent: b.gstPercent, gatewayFeePercent: b.gatewayFeePercent });
+  const q = quote({ craneRental: b.totalAmount, extraAmount: b.extraAmount, distanceCharge: b.distanceCharge, charges: b.charges || [], gstPercent: b.gstPercent, gatewayFeePercent: b.gatewayFeePercent, gatewayFeeOnTop: !!b.gatewayFeeOnTop });
   const frozen = !!b.completedAt && b.platformFeePercent !== null && b.platformFeePercent !== undefined;
   const feePercent = frozen ? num(b.platformFeePercent) : num(currentFeePercent);
   const fee = frozen && b.platformFeeAmount !== null && b.platformFeeAmount !== undefined
@@ -362,13 +365,15 @@ function billOf(b, currentFeePercent = DEFAULT_FEE_PERCENT) {
   // per-payment split of the online fee and platform fee (advance first, rest on final payment)
   const adv = Math.min(q.total, Math.max(0, num(b.advanceAmount)));
   const pct = (x) => (q.total > 0 ? r2((x * adv) / q.total) : 0);
-  const rp1 = r2((adv * num(q.gateway_fee_percent)) / 100);
+  // when the fee is inside the total, a payment of X carries X * p / (100 + p) of it
+  const p = q.gateway_fee_on_top ? num(q.gateway_fee_percent) : 0;
+  const rp1 = r2((adv * p) / (100 + p));
   const pf1 = pct(fee);
   const split = {
     advance: adv,
     final: r2(q.total - adv),
     gateway_fee_advance: rp1,
-    gateway_fee_final: r2(q.gateway_fee - rp1),
+    gateway_fee_final: p > 0 ? r2(q.gateway_fee - rp1) : 0,
     platform_fee_advance: pf1,
     platform_fee_final: r2(fee - pf1)
   };
@@ -382,6 +387,15 @@ function billOf(b, currentFeePercent = DEFAULT_FEE_PERCENT) {
     owner_share: ownerShare,
     final: frozen
   };
+}
+
+/** Where the owner stands with the operator of a job: null (no operator), not_set, salaried, paid or pending */
+function operatorStatusOf(b, bill) {
+  if (!b.operatorId) return null;
+  const c = bill.operator_commission;
+  if (!c.set) return 'not_set';
+  if (c.type === 'salary') return 'salaried';
+  return b.operatorSettlementStatus === 'settled' ? 'paid' : 'pending';
 }
 
 /** Columns to store when a job is completed, so later setting changes never rewrite history */
@@ -412,6 +426,9 @@ function breakdownLines(bill, { audience = 'customer' } = {}) {
     amount: c.amount
   }));
   if (bill.gst_amount > 0) lines.push({ key: 'gst', label: `GST (${bill.gst_percent}%)`, amount: bill.gst_amount });
+  if (bill.gateway_fee_on_top && bill.gateway_fee > 0) {
+    lines.push({ key: 'gateway_fee', label: `Online payment fee (${bill.gateway_fee_percent}%)`, amount: bill.gateway_fee });
+  }
   lines.push({ key: 'total', label: 'Total payable', amount: bill.total, total: true });
   if (audience === 'customer') return lines;
 
@@ -451,6 +468,7 @@ module.exports = {
   saveMinimum,
   distanceChargeFor,
   platformBalanceOf,
+  operatorStatusOf,
   CHARGE_TYPES,
   COMMISSION_TYPES,
   COMMISSION_LABELS,

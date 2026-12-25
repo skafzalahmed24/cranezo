@@ -32,13 +32,13 @@ const many = (v, allowed, label, { required = false } = {}) => {
 
 // a very small guard against floods from one address (this server only)
 const HITS = new Map();
-const tooMany = (ip) => {
+const tooMany = (ip, limit = 12) => {
   const now = Date.now();
   const hits = (HITS.get(ip) || []).filter((t) => now - t < 3600 * 1000);
   hits.push(now);
   HITS.set(ip, hits);
   if (HITS.size > 5000) HITS.clear();
-  return hits.length > 12;
+  return hits.length > limit;
 };
 
 const view = (l) => ({
@@ -101,6 +101,27 @@ class LeadsService {
     return { received: true };
   }
 
+  /**
+   * The short /register page (opened from the poster QR code): name, mobile, city and who they are.
+   * A repeat from the same number in 24 hours updates the name and city and keeps any longer Join answers.
+   */
+  async register(input = {}, ip = '') {
+    // its own, higher limit: many people may scan the same poster on one college or office Wi-Fi
+    if (tooMany(`register:${ip || 'unknown'}`, 60)) throw new LeadError('Too many requests. Please try again later.', 429);
+    if (input.website) return { received: true }; // hidden field a person never fills: a bot
+    const kind = one(input.kind, ['customer', 'owner', 'operator'], 'Customer, Crane owner or Operator');
+    const fullName = text(input.full_name, 160, 'Name', { required: true });
+    const mobile = String(input.mobile_number || '').replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '');
+    if (!/^\d{10}$/.test(mobile)) throw new LeadError('Enter a 10 digit mobile number.');
+    const city = text(input.city, 200, 'City', { required: true });
+
+    const since = new Date(Date.now() - 24 * 3600 * 1000);
+    const again = await Lead.findOne({ where: { kind, mobileNumber: mobile, createdAt: { [Op.gte]: since } } });
+    if (again) await again.update({ fullName, city });
+    else await Lead.create({ kind, fullName, mobileNumber: mobile, city, answers: { basic: true }, status: 'new', source: 'register' });
+    return { received: true };
+  }
+
   /** The website Delete Account page: only the registered mobile number. Support confirms by OTP, then deletes the account. */
   async createDeletion(input = {}, ip = '') {
     if (tooMany(ip || 'unknown')) throw new LeadError('Too many requests. Please try again later.', 429);
@@ -143,6 +164,7 @@ class LeadsService {
     const count = (f) => rows.filter(f).length;
     return {
       total: rows.length,
+      customers: count((l) => l.kind === 'customer'),
       owners: count((l) => l.kind === 'owner'),
       operators: count((l) => l.kind === 'operator'),
       new: count((l) => l.status === 'new')

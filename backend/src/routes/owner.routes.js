@@ -44,6 +44,7 @@ router.post('/billing/settings/save', ownerOnly, finance.ownerBillingSave);
 router.post('/jobs/commission', ownerOnly, finance.ownerSetCommission);
 router.post('/transactions', ownerOnly, finance.ownerTransactions);
 router.post('/settlements/platform', ownerOnly, finance.ownerPlatformPending);
+router.post('/settlements/jobs', ownerOnly, finance.ownerSettlementJobs);
 
 // Subscription: free trial, monthly and yearly plans paid with Razorpay
 const subscription = require('../controllers/subscription.controller');

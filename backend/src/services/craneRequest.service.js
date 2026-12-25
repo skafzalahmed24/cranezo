@@ -21,6 +21,26 @@ const hourPricing = require('./hourPricing');
  *  4. The first owner to accept gets the job: a booking "Awaiting Payment" is created and the crane is blocked.
  *  5. The customer pays the owner's advance within the time limit (money goes to the platform), or it is cancelled.
  */
+/**
+ * Owners do not get customer requests: every request is a lead the Super Admin handles by phone.
+ * Set OWNER_CRANE_REQUESTS=true in .env to send requests to nearby owners again.
+ */
+const LEAD_STATUSES = ['new', 'contacted', 'forwarded', 'no_service', 'closed'];
+// what the customer reads about their request (the team's notes stay internal)
+const LEAD_CUSTOMER = {
+  new: ['Request received', 'We have your request and will call you soon.'],
+  contacted: ['Our team contacted you', 'We have spoken about your request.'],
+  forwarded: ['Arranging your crane', 'We are arranging a crane for you.'],
+  no_service: ['No service in your area yet', 'We do not have a crane near your site yet.'],
+  closed: ['Closed', 'Your request is closed.']
+};
+const leadOf = (row) => {
+  if (row.status !== STATUS.NOT_FOUND) return { lead_status: null, lead_status_label: null, lead_message: null };
+  const key = LEAD_CUSTOMER[row.adminStatus] ? row.adminStatus : 'new';
+  return { lead_status: key, lead_status_label: LEAD_CUSTOMER[key][0], lead_message: LEAD_CUSTOMER[key][1] };
+};
+const ownerRequestsEnabled = () => String(process.env.OWNER_CRANE_REQUESTS || 'false').trim().toLowerCase() === 'true';
+
 const STATUS = {
   SEARCHING: 'searching',
   ACCEPTED: 'accepted',          // owner accepted, waiting for the advance
@@ -177,7 +197,8 @@ class CraneRequestService {
   async estimate(customerId, input) {
     const rules = await billing.bookingRules();
     const req = await bookingService.parseRequirements(input);
-    const matches = await this.matchCranes(req, { customerId, rules });
+    // no cranes "found" makes the app offer "Send to Cranezo team"
+    const matches = ownerRequestsEnabled() ? await this.matchCranes(req, { customerId, rules }) : [];
     const cache = new Map();
     const prices = [];
     for (const m of matches) prices.push(await this.priceAt(m, req.hours, rules, cache)); // eslint-disable-line no-await-in-loop
@@ -210,6 +231,7 @@ class CraneRequestService {
 
   /** Find a crane: create the request and buzz every matching owner nearby */
   async create(customerId, input) {
+    if (!ownerRequestsEnabled()) throw new ServiceError('Send your request to our team.', 404);
     await this.tick();
     const rules = await billing.bookingRules();
     const req = await this.parse(input);
@@ -384,6 +406,7 @@ class CraneRequestService {
       cancel_reasons: CANCEL_REASONS,
       can_send_to_team: [STATUS.EXPIRED, STATUS.PAYMENT_EXPIRED].includes(row.status),
       booking,
+      ...leadOf(row),
       created_at: iso(row.createdAt)
     };
   }
@@ -420,7 +443,10 @@ class CraneRequestService {
         start_at: iso(r.startAt),
         offer_amount: num(r.offerAmount),
         booking_id: r.bookingId,
-        created_at: iso(r.createdAt)
+        created_at: iso(r.createdAt),
+        ...leadOf(r),
+        note: r.notFoundNote,
+        updated_at: iso(r.updatedAt)
       })),
       total: count
     };
@@ -617,6 +643,7 @@ class CraneRequestService {
 
   /** Requests near this owner that one of their cranes can take, with what they would earn */
   async ownerList(ownerId) {
+    if (!ownerRequestsEnabled()) return { items: [], cranes: 0 };
     await this.tick();
     const rules = await billing.bookingRules();
     const cranes = await this.ownerCranes(ownerId);
@@ -678,6 +705,7 @@ class CraneRequestService {
 
   /** First owner to accept wins: a booking "Awaiting Payment" is created and the crane is blocked */
   async accept(ownerId, input = {}) {
+    if (!ownerRequestsEnabled()) throw new ServiceError('Requests are handled by the Cranezo team.', 409);
     await require('./subscription.service').subscriptionService.assertActive(ownerId);
     if (!H.UUID_RE.test(String(input.request_id || ''))) throw new ServiceError('A valid request_id is required.');
     if (!H.UUID_RE.test(String(input.crane_id || ''))) throw new ServiceError('A valid crane_id is required.');
@@ -917,9 +945,18 @@ class CraneRequestService {
       offset: range.offset,
       order: [['createdAt', 'DESC'], ['id', 'ASC']]
     });
+    const rules = await billing.bookingRules();
+    const sites = await Crane.findAll({ where: { approvalStatus: CRANE_APPROVAL_STATUS.VERIFIED, isActive: 0 }, attributes: ['latitude', 'longitude'] });
+    const nearestKm = (r) => {
+      const list = sites.filter((c) => c.latitude !== null && c.longitude !== null)
+        .map((c) => H.haversineKm(Number(r.latitude), Number(r.longitude), Number(c.latitude), Number(c.longitude)));
+      return list.length ? Math.round(Math.min(...list)) : null;
+    };
     return {
       range,
       items: rows.map((r) => ({
+        nearest_crane_km: nearestKm(r),
+        in_service_area: nearestKm(r) !== null && nearestKm(r) <= num(rules.search_radius_km),
         request_id: r.id,
         request_code: r.requestCode,
         status: r.status,
@@ -963,11 +1000,26 @@ class CraneRequestService {
     const row = await CraneRequest.findByPk(input.request_id);
     if (!row) throw new ServiceError('Request not found.', 404);
     const status = input.admin_status;
-    if (status !== undefined && !['new', 'contacted', 'closed'].includes(status)) throw new ServiceError('admin_status must be new, contacted or closed.');
-    await row.update({
-      adminStatus: status !== undefined ? status : row.adminStatus,
-      adminNote: input.admin_note !== undefined ? String(input.admin_note || '').trim().slice(0, 1000) : row.adminNote
-    });
+    if (status !== undefined && !LEAD_STATUSES.includes(status)) throw new ServiceError(`admin_status must be one of: ${LEAD_STATUSES.join(', ')}.`);
+    // each call or discussion is added as its own dated line, newest first
+    const note = String(input.activity || '').trim().slice(0, 500);
+    const changed = status !== undefined && status !== row.adminStatus;
+    let history = row.adminNote || '';
+    if (note || changed) {
+      const at = new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+      const line = [at, changed ? status.toUpperCase() : null, note || null].filter(Boolean).join(' - ');
+      history = [line, history].filter(Boolean).join('\n').slice(0, 4000);
+    }
+    await row.update({ adminStatus: status !== undefined ? status : row.adminStatus, adminNote: history });
+    if (changed && status !== 'new') {
+      const [title, message] = LEAD_CUSTOMER[status];
+      await notificationService.notify(row.customerId, {
+        type: 'request_update',
+        title,
+        body: `${row.requestCode}: ${message}`,
+        data: { screen: 'team_requests', request_id: row.id }
+      });
+    }
     return { request_id: row.id, admin_status: row.adminStatus, admin_note: row.adminNote };
   }
 }

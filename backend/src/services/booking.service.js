@@ -157,7 +157,8 @@ const withDiscountLine = (lines, price) => {
 const quotedPrice = async (crane, hours) => {
   const price = computePrice(crane, hours);
   const settings = await billing.ownerSettings(crane.ownerId);
-  const bill = billing.quote({ craneRental: price.total_amount, charges: settings.charges, gstPercent: settings.gst_percent });
+  const rules = await billing.bookingRules();
+  const bill = billing.quote({ craneRental: price.total_amount, charges: settings.charges, gstPercent: settings.gst_percent, gatewayFeePercent: rules.gateway_fee_percent });
   return {
     ...price,
     charges: bill.charges,
@@ -666,6 +667,7 @@ class BookingService {
           remainingAmount: price.remaining_amount,
           charges: ownerBilling.charges,
           gstPercent: ownerBilling.gst_percent,
+          gatewayFeePercent: Number((await billing.bookingRules()).gateway_fee_percent),
           paymentMethod,
           paymentStatus: 'pending',
           paidAmount: 0,

@@ -15,6 +15,7 @@ const body = (req) => req.body || {};
 module.exports = {
   // public website
   create: handler('Thank you! We received your details and will call you soon.', (req) => S.create(body(req), req.ip)),
+  register: handler('Thank you! You are registered.', (req) => S.register(body(req), req.ip)),
   deletion: handler('Your deletion request has been received. Our team will verify it with a one-time code on your registered mobile number and delete your account within 30 days.', (req) => S.createDeletion(body(req), req.ip)),
   options: handler('Options retrieved.', () => S.options()),
   banners: handler('Banners retrieved.', () => S.websiteBanners()),

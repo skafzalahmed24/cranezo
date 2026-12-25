@@ -61,9 +61,11 @@ export const Settlements = () => {
       <ErrorBox message={error} />
       <OkBox message={notice} />
 
-      <SegTabs tabs={[['due', 'Due now'], ['history', 'History']]} active={tab} onChange={setTab} />
+      <SegTabs tabs={[['due', 'Due now'], ['jobs', 'All jobs'], ['history', 'History']]} active={tab} onChange={setTab} />
 
-      {tab === 'history' ? (
+      {tab === 'jobs' ? (
+        <AllJobs />
+      ) : tab === 'history' ? (
         <History />
       ) : (
         <>
@@ -102,6 +104,61 @@ export const Settlements = () => {
         </>
       )}
     </div>
+  );
+};
+
+const STATUS_TONE = { paid: 'good', pending: 'warn', unpaid: 'bad' };
+
+/** Every completed job with its breakdown and whether the owner has been paid */
+const AllJobs = () => {
+  const [period, setPeriod] = useState('all');
+  const [status, setStatus] = useState('all');
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let current = true;
+    setError('');
+    apiRequest('/admin/finance/settlements/jobs', { method: 'POST', body: { period, status } })
+      .then((res) => current && setData(res.data))
+      .catch((err) => current && setError(err.message));
+    return () => { current = false; };
+  }, [period, status]);
+
+  const totals = data ? data.totals : null;
+  return (
+    <>
+      <ErrorBox message={error} />
+      <SegTabs tabs={[['today', 'Today'], ['week', 'This week'], ['month', 'This month'], ['all', 'All time']]} active={period} onChange={setPeriod} />
+      <SegTabs tabs={[['all', 'All'], ['pending', 'Not cleared'], ['paid', 'Cleared'], ['unpaid', 'Customer not paid']]} active={status} onChange={setStatus} />
+      {totals && (
+        <Stats
+          items={[
+            { label: 'Cleared to owners', value: inr(totals.paid.amount), color: '#10b981', hint: `${totals.paid.jobs} job(s)` },
+            { label: 'Not cleared', value: inr(totals.pending.amount), color: '#f59e0b', hint: `${totals.pending.jobs} job(s) to pay` },
+            { label: 'Customer not paid', value: inr(totals.unpaid.amount), hint: `${totals.unpaid.jobs} job(s)` },
+          ]}
+        />
+      )}
+      <Section title="Jobs">
+        <Table
+          headers={['Job', 'Owner', 'Completed', 'Customer total', 'Platform fee', 'Online fee', 'Owner gets', 'Status', 'Cleared on']}
+          rows={(data ? data.items : []).map((i) => [
+            <strong key="j">{i.booking_code}</strong>,
+            i.owner_name || '-',
+            day(i.completed_at),
+            inr(i.customer_total),
+            inr(i.platform_fee),
+            inr(i.gateway_fee),
+            inr(i.owner_receives),
+            <Badge key="s" tone={STATUS_TONE[i.status]}>{i.status_label}</Badge>,
+            i.settled_at ? day(i.settled_at) : '-',
+          ])}
+          empty="No jobs for this filter."
+          minWidth={1050}
+        />
+      </Section>
+    </>
   );
 };
 

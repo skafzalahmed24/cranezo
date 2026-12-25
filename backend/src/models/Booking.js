@@ -89,6 +89,8 @@ module.exports = (sequelize) => {
     paymentExtendedAt: { type: DataTypes.DATE, allowNull: true, field: 'payment_extended_at' },
     // online payment fee % (Razorpay) added to the customer's bill
     gatewayFeePercent: { type: DataTypes.DECIMAL(5, 2), allowNull: false, defaultValue: 0, field: 'gateway_fee_percent' },
+    // false on bookings made while the fee came out of the owner's side, so their totals never change
+    gatewayFeeOnTop: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true, field: 'gateway_fee_on_top' },
     advancePaidAt: { type: DataTypes.DATE, allowNull: true, field: 'advance_paid_at' },
     platformCollectedAmount: money('platform_collected_amount'),
     // tip the customer gave the operator after the job (all of it goes to the operator)

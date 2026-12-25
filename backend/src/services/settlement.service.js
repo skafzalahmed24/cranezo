@@ -92,6 +92,25 @@ const jobLine = (b, fee) => {
   };
 };
 
+// today / this week (from Monday) / this month / all, by India time
+const PERIODS = ['today', 'week', 'month', 'all'];
+const periodStart = (period, now = new Date()) => {
+  if (period === 'all') return null;
+  const offset = 330 * 60000;
+  const local = new Date(now.getTime() + offset);
+  local.setUTCHours(0, 0, 0, 0);
+  if (period === 'week') local.setUTCDate(local.getUTCDate() - ((local.getUTCDay() + 6) % 7));
+  if (period === 'month') local.setUTCDate(1);
+  return new Date(local.getTime() - offset);
+};
+
+/** Where a completed job's money stands: paid to the owner, waiting for the platform, or the customer has not paid */
+const payoutStatus = (b) => {
+  if (b.settlementStatus === 'settled') return { status: 'paid', status_label: 'Cleared' };
+  if (b.paymentStatus !== 'paid') return { status: 'unpaid', status_label: 'Customer not paid' };
+  return { status: 'pending', status_label: 'Not cleared' };
+};
+
 const parseIds = (ids) => {
   if (!Array.isArray(ids) || !ids.length) throw new ServiceError('Select at least one job (booking_ids).');
   if (ids.length > 200) throw new ServiceError('You can settle up to 200 jobs at a time.');
@@ -193,6 +212,55 @@ class SettlementService {
       net_label: forAdmin
         ? (net > 0 ? 'Pay owner' : (net < 0 ? 'Collect from owner' : 'Nothing due'))
         : (net > 0 ? 'Platform will pay you' : (net < 0 ? 'You pay the platform' : 'Nothing due'))
+    };
+  }
+
+  /**
+   * Every completed job with its breakdown and payout status, filtered by date and status.
+   * @param {string|null} ownerId one owner, or null for all owners (admin)
+   */
+  async jobs(ownerId, input = {}) {
+    const period = String(input.period || 'all').toLowerCase();
+    if (!PERIODS.includes(period)) throw new ServiceError('period must be today, week, month or all.');
+    const status = String(input.status || 'all').toLowerCase();
+    if (!['all', 'paid', 'pending', 'unpaid'].includes(status)) throw new ServiceError('status must be all, paid, pending or unpaid.');
+    const since = periodStart(period);
+    const fee = await billing.platformFeePercent();
+    const rows = await Booking.findAll({
+      where: {
+        ...(ownerId ? { ownerId } : {}),
+        status: BOOKING_STATUS.COMPLETED,
+        completedAt: since ? { [Op.gte]: since } : { [Op.ne]: null }
+      },
+      include: [{ model: User, as: 'owner', attributes: userAttrs }],
+      order: [['completedAt', 'DESC']]
+    });
+    const items = rows.map((b) => {
+      const bill = billing.billOf(b, fee);
+      return {
+        booking_id: b.id,
+        booking_code: b.bookingCode,
+        completed_at: iso(b.completedAt),
+        owner_name: nameOf(b.owner),
+        customer_total: bill.total,
+        platform_fee: bill.platform_fee,
+        gateway_fee: bill.gateway_fee,
+        owner_receives: bill.owner_receives,
+        ...payoutStatus(b),
+        operator_status: billing.operatorStatusOf(b, bill),
+        operator_amount: bill.operator_commission.amount,
+        settled_at: iso(b.settledAt)
+      };
+    });
+    const total = (key) => {
+      const list = items.filter((i) => i.status === key);
+      return { jobs: list.length, amount: r2(list.reduce((s, i) => s + i.owner_receives, 0)) };
+    };
+    return {
+      period,
+      status,
+      totals: { paid: total('paid'), pending: total('pending'), unpaid: total('unpaid') },
+      items: status === 'all' ? items : items.filter((i) => i.status === status)
     };
   }
 

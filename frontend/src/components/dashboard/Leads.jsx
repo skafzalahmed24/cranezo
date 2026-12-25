@@ -6,8 +6,9 @@ import { PageHeader, Section, Stats, Table, Badge, ErrorBox, OkBox, Pager, input
 const PAGE = 20;
 const STATUS_TONE = { new: 'warn', contacted: 'warn', joined: 'good', rejected: 'bad' };
 const STATUS_LABEL = { new: 'New', contacted: 'Contacted', joined: 'Joined', rejected: 'Not joining' };
+const KIND_LABEL = { customer: 'Customer', owner: 'Crane owner', operator: 'Operator', delete: 'Deletion request' };
 
-/** Admin > Join requests: owners and operators who filled in the form on the website, with filters */
+/** Admin > Join requests: people who filled in the Join or Register form on the website, with filters */
 const Leads = () => {
   const [opts, setOpts] = useState(null);
   const [summary, setSummary] = useState(null);
@@ -79,6 +80,7 @@ const Leads = () => {
   const detailRows = (l) => {
     const a = l.answers || {};
     if (l.kind === 'delete') return [['Request', 'Delete my Cranezo account and data'], ['Next step', 'Verify the number by OTP, then delete the account']];
+    if (a.basic) return [['City', l.city], ['Form', 'Quick registration']];
     if (l.kind === 'owner') {
       return [
         ['Yard and areas', l.city],
@@ -100,6 +102,7 @@ const Leads = () => {
   const summaryOf = (l) => {
     const a = l.answers || {};
     if (l.kind === 'delete') return 'Account deletion request';
+    if (a.basic) return 'Quick registration';
     return l.kind === 'owner' ? (a.equipment || []).map(nm).join(', ') : `${nm(a.primary_role)} · ${nm(a.license_status)}`;
   };
 
@@ -114,7 +117,7 @@ const Leads = () => {
       }
       const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
       const head = ['Date', 'Type', 'Name', 'Mobile', 'Place', 'Details', 'Status', 'Note'];
-      const lines = all.map((l) => [when(l.created_at), l.kind, l.full_name, l.mobile_number, l.city, detailRows(l).slice(1).map(([k, v]) => `${k}: ${v}`).join(' | '), l.status, l.note].map(esc).join(','));
+      const lines = all.map((l) => [when(l.created_at), l.kind, l.full_name, l.mobile_number, l.city, detailRows(l).slice(l.kind === 'delete' ? 0 : 1).map(([k, v]) => `${k}: ${v}`).join(' | '), l.status, l.note].map(esc).join(','));
       const blob = new Blob([[head.join(','), ...lines].join('\n')], { type: 'text/csv;charset=utf-8' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
@@ -127,19 +130,20 @@ const Leads = () => {
 
   return (
     <div className="cranezo-content-view animate-fade-in">
-      <PageHeader title="Join requests" subtitle="Crane owners and operators who filled in the form on the website. Call them, then mark what happened.">
+      <PageHeader title="Join requests" subtitle="Customers, crane owners and operators who filled in a form on the website. Call them, then mark what happened.">
         <button type="button" className="cranezo-btn-secondary" onClick={exportCsv}>Download CSV</button>
       </PageHeader>
       <ErrorBox message={error} />
       <OkBox message={ok} />
-      {summary && <Stats items={[{ label: 'All requests', value: summary.total }, { label: 'Crane owners', value: summary.owners }, { label: 'Operators', value: summary.operators }, { label: 'New (not called yet)', value: summary.new }]} />}
+      {summary && <Stats items={[{ label: 'All requests', value: summary.total }, { label: 'Customers', value: summary.customers }, { label: 'Crane owners', value: summary.owners }, { label: 'Operators', value: summary.operators }, { label: 'New (not called yet)', value: summary.new }]} />}
 
       <Section title="Filter">
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 12 }}>
           <div>
             <span style={label}>Who</span>
             <select style={input} value={filters.kind} onChange={(e) => setKind(e.target.value)}>
-              <option value="">Owners and operators</option>
+              <option value="">Everyone</option>
+              <option value="customer">Customers</option>
               <option value="owner">Crane owners</option>
               <option value="operator">Operators</option>
               <option value="delete">Account deletion requests</option>
@@ -202,7 +206,7 @@ const Leads = () => {
           minWidth={900}
           onRow={(i) => { setOpen(rows[i]); setOk(''); }}
           rows={rows.map((l) => [
-            when(l.created_at), l.kind === 'owner' ? 'Owner' : l.kind === 'delete' ? 'Deletion request' : 'Operator', l.full_name,
+            when(l.created_at), KIND_LABEL[l.kind] || l.kind, l.full_name,
             <a key="m" href={`tel:+91${l.mobile_number}`} onClick={(e) => e.stopPropagation()} style={{ color: '#f59e0b' }}>{l.mobile_number}</a>,
             l.city, summaryOf(l), <Badge key="s" tone={STATUS_TONE[l.status]}>{STATUS_LABEL[l.status]}</Badge>,
           ])}
@@ -211,7 +215,7 @@ const Leads = () => {
       </Section>
 
       {open && (
-        <Section title={`${open.full_name} · ${open.kind === 'owner' ? 'Crane owner' : open.kind === 'delete' ? 'Deletion request' : 'Operator'}`} right={<button type="button" className="cranezo-btn-secondary" onClick={() => setOpen(null)}>Close</button>}>
+        <Section title={`${open.full_name} · ${KIND_LABEL[open.kind] || open.kind}`} right={<button type="button" className="cranezo-btn-secondary" onClick={() => setOpen(null)}>Close</button>}>
           <div style={{ display: 'grid', gap: 8, fontSize: 13, marginBottom: 14 }}>
             <div><span style={{ color: 'var(--dash-text-subtle)' }}>Mobile / WhatsApp: </span><a href={`tel:+91${open.mobile_number}`} style={{ color: '#f59e0b' }}>{open.mobile_number}</a> · <a href={`https://wa.me/91${open.mobile_number}`} target="_blank" rel="noopener noreferrer" style={{ color: '#22c55e' }}>WhatsApp</a></div>
             {detailRows(open).map(([k, v]) => (

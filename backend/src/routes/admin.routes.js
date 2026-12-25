@@ -88,6 +88,7 @@ router.post('/finance/transactions', adminOnly, finance.adminTransactions);
 router.post('/finance/transactions/summary', adminOnly, finance.adminTransactionSummary);
 router.post('/finance/settlements/balances', adminOnly, finance.adminSettlementBalances);
 router.post('/finance/settlements/pending', adminOnly, finance.adminSettlementPending);
+router.post('/finance/settlements/jobs', adminOnly, finance.adminSettlementJobs);
 router.post('/finance/settlements/settle', adminOnly, finance.adminSettle);
 router.post('/finance/settlements', adminOnly, finance.adminSettlements);
 router.post('/finance/settlements/get', adminOnly, finance.adminSettlementGet);

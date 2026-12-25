@@ -121,7 +121,7 @@ export const PlatformFee = () => {
             <tr><td>Crane hire</td><td style={{ textAlign: 'right' }}>{inr(EXAMPLE.hire)}</td></tr>
             <tr><td>Owner's additional charges</td><td style={{ textAlign: 'right' }}>{inr(EXAMPLE.charges)}</td></tr>
             <tr><td>GST ({EXAMPLE.gst}%)</td><td style={{ textAlign: 'right' }}>{inr(gst)}</td></tr>
-            <tr><td><strong>Customer pays</strong></td><td style={{ textAlign: 'right' }}><strong>{inr(total)}</strong></td></tr>
+            <tr><td><strong>Job amount with GST</strong> (online payment fee is added for the customer)</td><td style={{ textAlign: 'right' }}><strong>{inr(total)}</strong></td></tr>
             <tr><td>Platform fee ({pct}% of {inr(taxable)})</td><td style={{ textAlign: 'right', color: '#f59e0b' }}>{inr(fee)}</td></tr>
             <tr><td><strong>Owner receives</strong> (pays operator and GST from this)</td><td style={{ textAlign: 'right' }}><strong>{inr(total - fee)}</strong></td></tr>
           </tbody>

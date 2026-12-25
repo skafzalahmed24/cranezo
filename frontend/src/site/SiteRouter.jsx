@@ -3,16 +3,18 @@ import SiteLayout from './SiteLayout';
 import HomePage from './HomePage';
 import { AboutPage, ContactPage, LegalPage, DeleteAccountPage, GetAppPage } from './InfoPages';
 import JoinPage from './JoinPage';
+import RegisterPage from './RegisterPage';
 import ServicesPage from './ServicesPage';
 import { SITE_LIVE, LEGAL_LIVE, REGISTRATION_OPEN, CRANE_TYPES } from './siteConfig';
 import { trackPage } from './analytics';
 
-export const SITE_PATHS = ['/', '/welcome', '/join', '/about', '/contact', '/privacy', '/terms', '/delete-account',
+export const SITE_PATHS = ['/', '/welcome', '/register', '/join', '/about', '/contact', '/privacy', '/terms', '/delete-account',
   '/services', ...CRANE_TYPES.map((c) => `/services/${c.id}`)];
 
 const TITLES = {
   '/': 'Cranezo | Book Verified Cranes Online — Live Tracking & Clear Pricing',
   '/join': 'Join Cranezo | Crane Owners & Operators',
+  '/register': 'Register | Cranezo',
   '/services': 'Crane Hire Services | Cranezo',
   ...Object.fromEntries(CRANE_TYPES.map((c) => [`/services/${c.id}`, `${c.name} Hire | Cranezo`])),
   '/about': 'About Cranezo',
@@ -33,7 +35,7 @@ export const SiteRouter = ({ path, onNavigate }) => {
   useEffect(() => {
     const closed = page === '/join' && !REGISTRATION_OPEN;
     const title = closed ? 'Download the Cranezo app' : (TITLES[page] || TITLES['/']);
-    document.title = soon ? TITLES['/join'] : title;
+    document.title = page === '/register' ? TITLES['/register'] : soon ? TITLES['/join'] : title;
     // Google Analytics: public website only (does nothing until a Measurement ID is set)
     trackPage(page, document.title);
     // the admin panel is dark; the website is light
@@ -41,6 +43,9 @@ export const SiteRouter = ({ path, onNavigate }) => {
     document.body.style.background = '#ffffff';
     return () => { document.body.style.background = before; };
   }, [page, soon]);
+
+  // the short registration page from the poster QR code: its own address, not linked from any menu
+  if (page === '/register') return <RegisterPage />;
 
   // until the website is live, or at /join while registration is open, show the Join Cranezo page
   if (soon || (page === '/join' && REGISTRATION_OPEN)) return <JoinPage />;

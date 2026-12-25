@@ -1,0 +1,21 @@
+.rg { min-height: 100vh; min-height: 100dvh; display: flex; justify-content: center; align-items: flex-start; padding: 24px 16px; background: #eaf0f9; color: #0f172a; font-family: Geist, Inter, system-ui, sans-serif; }
+.rg *, .rg *::before, .rg *::after { box-sizing: border-box; }
+.rg-card { width: 100%; max-width: 400px; background: #fff; border-radius: 20px; padding: 26px 22px; box-shadow: 0 10px 30px rgba(11, 31, 63, .1); }
+.rg-logo { display: block; width: 180px; margin: 0 auto 20px; }
+.rg h1 { margin: 0 0 4px; font-size: 22px; color: #0b1f3f; }
+.rg-muted { margin: 0 0 18px; font-size: 14px; color: #64748b; }
+.rg label { display: block; margin-bottom: 14px; font-size: 13px; font-weight: 600; }
+.rg input:not([type="radio"]) { display: block; width: 100%; margin-top: 6px; padding: 12px 14px; font: inherit; font-size: 16px; color: inherit; background: #f4f7fc; border: 1px solid #c3d0e4; border-radius: 12px; }
+.rg input:focus-visible { outline: 2px solid #1f69b3; outline-offset: 1px; }
+.rg fieldset { margin: 0 0 16px; padding: 0; border: 0; }
+.rg legend { margin-bottom: 8px; font-size: 13px; font-weight: 600; }
+.rg .rg-role { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; padding: 10px 14px; border: 1px solid #c3d0e4; border-radius: 12px; cursor: pointer; }
+.rg .rg-role.on { border-color: #f59e0b; background: #fff7e8; }
+.rg-role small { display: block; font-weight: 400; color: #64748b; }
+.rg button { width: 100%; padding: 14px; font: inherit; font-size: 16px; font-weight: 700; color: #0b1f3f; background: #f59e0b; border: 0; border-radius: 999px; cursor: pointer; }
+.rg button:disabled { opacity: .5; cursor: default; }
+.rg .rg-hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.rg-error { margin: 0 0 12px; font-size: 14px; color: #b91c1c; }
+.rg-small { margin: 14px 0 0; font-size: 12px; text-align: center; color: #64748b; }
+.rg-small a { color: #1f69b3; }
+.rg-done { text-align: center; }
