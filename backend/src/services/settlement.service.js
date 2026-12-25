@@ -232,9 +232,10 @@ class SettlementService {
         status: BOOKING_STATUS.COMPLETED,
         completedAt: since ? { [Op.gte]: since } : { [Op.ne]: null }
       },
-      include: [{ model: User, as: 'owner', attributes: userAttrs }],
+      include: require('./booking.service').bookingHelpers.bookingInclude,
       order: [['completedAt', 'DESC']]
     });
+    const { bookingHelpers: H } = require('./booking.service');
     const items = rows.map((b) => {
       const bill = billing.billOf(b, fee);
       return {
@@ -242,6 +243,11 @@ class SettlementService {
         booking_code: b.bookingCode,
         completed_at: iso(b.completedAt),
         owner_name: nameOf(b.owner),
+        crane_code: b.crane ? b.crane.craneCode : null,
+        crane_title: b.crane ? H.craneTitle(b.crane) : null,
+        primary_photo: b.crane ? H.primaryPhoto(b.crane) : null,
+        location: b.siteAddress || b.siteName,
+        duration_seconds: b.workStartedAt && b.workEndedAt ? Math.round((new Date(b.workEndedAt) - new Date(b.workStartedAt)) / 1000) : (b.durationHours ? b.durationHours * 3600 : null),
         customer_total: bill.total,
         platform_fee: bill.platform_fee,
         gateway_fee: bill.gateway_fee,
