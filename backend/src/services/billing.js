@@ -93,7 +93,7 @@ async function setPlatformGst(input, adminId) {
 // ---------------------------------------------------------------- booking request rules (Super Admin)
 
 const DEFAULT_RULES = {
-  search_radius_km: 20,
+  search_radius_km: 50,
   free_km: 7,
   min_per_km_rate: 50,
   request_minutes: 15,

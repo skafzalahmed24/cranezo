@@ -40,7 +40,7 @@ const BLOCKING_STATUSES = [BOOKING_STATUS.CONFIRMED, BOOKING_STATUS.EN_ROUTE, BO
 
 const BOOKING_CONFIG = {
   // owners and cranes farther than this from the job site are never shown or notified
-  MATCH_RADIUS_KM: 20,
+  MATCH_RADIUS_KM: 50,
   // average speed used for the ETA estimate (heavy vehicle)
   AVG_SPEED_KMPH: 20,
   MIN_HOURS: 1, // no fixed minimum: a customer can book from 1 hour

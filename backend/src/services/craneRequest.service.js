@@ -209,7 +209,8 @@ class CraneRequestService {
       found: matches.length,
       // "2 hrs this much, 3 hrs this much with a discount": the cheapest nearby crane for each length of booking
       hour_options: hourOptions(matches, req.hours),
-      search_radius_km: rules.search_radius_km,
+      // the circle on the map matches the list of cranes the customer can book
+      search_radius_km: ownerRequestsEnabled() ? rules.search_radius_km : BOOKING_CONFIG.MATCH_RADIUS_KM,
       hours: req.hours,
       price_range: hires.length ? { min: Math.min(...hires), max: Math.max(...hires) } : null,
       distance_charge_range: distances.length ? { min: Math.min(...distances), max: Math.max(...distances) } : null,
@@ -956,7 +957,7 @@ class CraneRequestService {
       range,
       items: rows.map((r) => ({
         nearest_crane_km: nearestKm(r),
-        in_service_area: nearestKm(r) !== null && nearestKm(r) <= num(rules.search_radius_km),
+        in_service_area: nearestKm(r) !== null && nearestKm(r) <= BOOKING_CONFIG.MATCH_RADIUS_KM,
         request_id: r.id,
         request_code: r.requestCode,
         status: r.status,
